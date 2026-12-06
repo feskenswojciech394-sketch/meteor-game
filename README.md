@@ -1,8 +1,8 @@
 # METEOR · 坠星小镇
 
-Phaser 3 + 原生 JavaScript 写成的俯视角像素游戏原型。场景取自仓库的序章设定。陨石坠落当天的上午，杂货店店员沿主街去和店主打招呼。
+Phaser 3 + 原生 JavaScript 写成的俯视角高清绘本风游戏原型。场景取自仓库的序章设定。陨石坠落当天的上午，杂货店店员沿主街去和店主打招呼。
 
-[手机试玩（Pages 发布后生效）](https://feskenswojciech394-sketch.github.io/meteor-game/) · [查看部署记录](https://github.com/feskenswojciech394-sketch/meteor-game/actions/workflows/pages.yml)
+[手机试玩](https://feskenswojciech394-sketch.github.io/meteor-game/) · [查看部署记录](https://github.com/feskenswojciech394-sketch/meteor-game/actions/workflows/pages.yml)
 
 ## 运行与操作
 
@@ -23,7 +23,7 @@ python3 -m http.server 8000
 | `index.html`、`src/style.css` | 游戏页面、对话框与横竖屏布局 |
 | `src/main.js`、`src/controls.js` | 读入数据、启动 Phaser、处理键盘和摇杆 |
 | `src/scenes/TownScene.js` | 场景、碰撞、镜头和交谈距离 |
-| `src/art/` | 用矩形色块绘制地面、房屋、树木、角色和图标 |
+| `src/art/` | 用 Canvas 曲线、笔触和渐变绘制地面、建筑、树木、角色与图标 |
 | `assets/player.json` | 主角图集、四向站立和行走帧、每个步态循环的距离 |
 | `assets/world.json`、`assets/maps/` | 地图索引与地图数据 |
 | `assets/dialogues/town.json` | 对话 ID 对应的逐句台词 |
@@ -41,7 +41,7 @@ python3 -m http.server 8000
 
 ### 更换主角动画
 
-`assets/player.json` 的 `image` 为 `null` 时使用现有色块角色。换素材时，将等格 PNG 图集放进 `assets/`，把 `image` 设为项目相对路径（例如 `./assets/actors/hero.png`），并填写每格的 `frameWidth` 和 `frameHeight`。角色脚底对齐每格下边缘中央。游戏和离线缓存都会读取这个路径。
+`assets/player.json` 的 `image` 为 `null` 时使用内置手绘角色。换素材时，将等格 PNG 图集放进 `assets/`，把 `image` 设为项目相对路径（例如 `./assets/actors/hero.png`），并填写每格的 `frameWidth` 和 `frameHeight`。`pixelsPerUnit` 指每个地图单位对应的图集像素数。内置图集为 4，旧版等比例素材可设为 1。角色脚底对齐每格下边缘中央。游戏和离线缓存都会读取这个路径。
 
 `directions` 为 `down`、`left`、`right`、`up` 分别指定站立帧 `idle` 和行走序列 `walk`。帧号从 0 开始，按从左到右、从上到下排列。比如 `"walk": [1, 0, 2, 0]` 会按四帧循环。各方向的帧数可以不同。`stridePixels` 表示播完一个循环要走过的地图像素数，轻推摇杆时步伐也会放慢。
 

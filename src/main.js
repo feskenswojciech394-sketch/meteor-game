@@ -55,20 +55,22 @@ async function enterTown() {
   const ui = new GameUI(map,dialogues);
   const host = document.getElementById('game');
   const canvasSize = () => {
-    // A finer grid for slow movement on phones, with a bounded canvas fill cost.
-    const density = Math.min(window.devicePixelRatio || 1, 2);
+    const {width, height} = host.getBoundingClientRect();
+    // Keep retina detail while leaving time to draw the next frame on mobile.
+    const density = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(1_500_000 / Math.max(1, width * height)));
     return {
-      width: Math.max(1, Math.round(host.clientWidth * density)),
-      height: Math.max(1, Math.round(host.clientHeight * density))
+      width: Math.max(1, Math.round(width * density)),
+      height: Math.max(1, Math.round(height * density))
     };
   };
   const game = new Phaser.Game({
     type: Phaser.CANVAS,
     parent: host,
     banner: false,
-    backgroundColor: '#829e5a',
-    pixelArt: true,
-    roundPixels: true,
+    backgroundColor: '#a7c695',
+    antialias: true,
+    pixelArt: false,
+    roundPixels: false,
     fps: { smoothStep: false },
     audio: { noAudio:true },
     scale: { mode:Phaser.Scale.FIT, ...canvasSize() },

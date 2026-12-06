@@ -51,7 +51,7 @@ async function checkMovement(browser, url, enterFixture) {
         const key = (type, code) => window.dispatchEvent(new KeyboardEvent(type, {code}));
         key('keydown', 'ArrowRight');
         const poses = new Set(), cruisingX = [];
-        let aligned = true, gaitMatchesDistance = true;
+        let interpolated = true, gaitMatchesDistance = true;
         const gait = scene.playerArt.directions.right;
         for (let i = 0; i < hz; i++) {
           frame();
@@ -62,19 +62,20 @@ async function checkMovement(browser, url, enterFixture) {
             poses.add(scene.player.frame.name);
             gaitMatchesDistance &&= scene.player.frame.name === expected;
           }
-          aligned &&= Number.isInteger(scene.player.x) && Number.isInteger(scene.player.y);
+          const alpha = scene.remainderMs / scene.stepMs;
+          const expectedX = scene.previousFeet.x + (body.center.x - scene.previousFeet.x) * alpha;
+          interpolated &&= Math.abs(scene.player.x - expectedX) < 1e-6;
           if (i >= hz * .8) cruisingX.push(scene.player.x - camera.scrollX);
         }
         const x = body.center.x, y = body.bottom;
-        const scale = scene.player.scaleX;
-        const lag = (camera.getScroll(x * scale, (y - scene.lookAhead) * scale).x - camera.scrollX) / scale;
+        const lag = camera.getScroll(x, y - scene.lookAhead).x - camera.scrollX;
         key('keydown', 'ArrowDown');
         for (let i = 0; i < hz; i++) frame();
         const dx = body.center.x - x, dy = body.bottom - y;
         key('keyup', 'ArrowDown');
         key('keyup', 'ArrowRight');
         frame();
-        return {ticks, distance:x-startX, dx, dy, aligned, lag, poses:[...poses],
+        return {ticks, distance:x-startX, dx, dy, interpolated, lag, poses:[...poses],
           gaitMatchesDistance, idle:scene.player.frame.name, frameWidth:scene.player.width,
           cameraWobble:Math.max(...cruisingX)-Math.min(...cruisingX)};
       }, hz);
@@ -83,13 +84,13 @@ async function checkMovement(browser, url, enterFixture) {
       near(result.dx, 67/Math.SQRT2);
       near(result.dy, 67/Math.SQRT2);
       assert(result.ticks >= 120 && result.ticks <= 122, 'unexpected physics step count');
-      assert(result.aligned && result.gaitMatchesDistance);
+      assert(result.interpolated && result.gaitMatchesDistance);
       assert(result.lag > 5 && result.lag < 15 && result.cameraWobble <= 1, JSON.stringify(result));
       assert.deepEqual(result.poses, [19,20,21,22]);
       assert.equal(result.frameWidth, 32);
       assert.equal(result.idle, 0);
     }
-    console.log('30/60/120/144 Hz: 67 px straight and diagonal in 1s, pixel-aligned follow and four configured walk frames passed');
+    console.log('30/60/120/144 Hz: equal 67-unit travel, interpolated camera and four configurable walk frames passed');
 
     // Use a real captured pointer with the game clock stopped between browser events.
     await reset();
@@ -114,6 +115,7 @@ async function checkMovement(browser, url, enterFixture) {
     });
     assert(sample.first > 0 && sample.first < sample.last*.6 && sample.increasing);
     assert(Math.abs(sample.last - 33.5) < 3 && sample.matches);
+    const beforeRelease = await page.evaluate(() => window.testGame.scene.getScene('town').player.x);
     await page.mouse.up();
     const stop = await page.evaluate(() => {
       const game = window.testGame, scene = game.scene.getScene('town');
@@ -123,9 +125,9 @@ async function checkMovement(browser, url, enterFixture) {
         game.step(i*1000/60, 1000/60);
         drawnX.add(scene.player.x);
       }
-      return {speed, idle, drift:scene.body.center.x-x, restingPixels:drawnX.size};
+      return {speed, idle, drift:scene.body.center.x-x, restingPositions:drawnX.size, x:scene.player.x};
     });
-    assert.deepEqual(stop, {speed:0, idle:18, drift:0, restingPixels:1});
+    assert.deepEqual(stop, {speed:0, idle:18, drift:0, restingPositions:1, x:beforeRelease});
     console.log('Analog ramp, distance-based gait at half speed, immediate release and zero drift passed');
     await checkSlowDiagonal(page, reset);
   } finally {

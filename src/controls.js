@@ -121,12 +121,14 @@ export class GameUI {
 
   direction(deltaMs) {
     if (this.blocked) return { x: 0, y: 0 };
-    if (this.stickTarget.x === 0 && this.stickTarget.y === 0) {
-      this.stick.x = this.stick.y = 0;
-    } else {
+    if (this.activePointer !== null) {
       const mix = -Math.expm1(-deltaMs / STICK_RESPONSE_MS);
       this.stick.x += (this.stickTarget.x - this.stick.x) * mix;
       this.stick.y += (this.stickTarget.y - this.stick.y) * mix;
+      // Filter movements across the centre while held. Release is synchronous.
+      if (!this.stickTarget.x && !this.stickTarget.y && Math.hypot(this.stick.x, this.stick.y) < .002) {
+        this.stick.x = this.stick.y = 0;
+      }
     }
     return this.keyboardDirection() ?? this.stick;
   }

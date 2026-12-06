@@ -5,7 +5,7 @@ const ENTRY = new URL('./index.html', self.registration.scope).href;
 const PLAYER = './assets/player.json';
 const CORE = [
   './index.html', './manifest.json', './src/style.css', './src/main.js',
-  './src/controls.js', './src/scenes/TownScene.js', './src/art/pixels.js',
+  './src/controls.js', './src/scenes/TownScene.js', './src/scenes/scenery-cache.js', './src/art/illustration.js',
   './src/art/terrain.js', './src/art/scenery.js', './src/art/actors.js', './src/art/icons.js',
   './assets/vendor/phaser-arcade-physics-3.90.0.min.js',
   './assets/fonts/town-regular.woff2', './assets/fonts/town-bold.woff2',

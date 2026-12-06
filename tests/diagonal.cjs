@@ -15,25 +15,25 @@ function trackCanvasMotion() {
     }
     return draw.call(this, image, ...args);
   };
-  window.sampleDiagonal = (count, hz) => {
+  window.sampleDiagonal = (count, hz, intervals = [1000 / hz]) => {
     const frames = [];
     for (let i = 0; i < count; i++) {
-      game.step(time += 1000 / hz, 1000 / hz);
-      frames.push({ground:groundOrigin, feet, facing:scene.facing});
+      const dt = intervals[i % intervals.length];
+      game.step(time += dt, dt);
+      frames.push({ground:groundOrigin, feet, facing:scene.facing, dt});
     }
     return frames;
   };
   return game.canvas.width / game.canvas.getBoundingClientRect().width;
 }
 
-function checkRasterSteps(values, direction, hz, label) {
-  let still = 0;
-  for (let i = 1; i < values.length; i++) {
-    const step = values[i] - values[i-1];
-    assert(step === 0 || step === direction, label + ' unexpected canvas step: ' + step);
-    still = step === 0 ? still + 1 : 0;
-    assert(still <= hz / 20, label + ' held a pixel for ' + still + ' frames at ' + hz + ' Hz');
-  }
+function checkContinuousMotion(frames, target, axis, sign) {
+  const rates = frames.slice(1).map((frame, i) =>
+    sign * (frame[target][axis] - frames[i][target][axis]) / frame.dt);
+  const slowest = Math.min(...rates);
+  const fastest = Math.max(...rates);
+  assert(slowest > 0, target + ' held a frame or reversed on a slow diagonal');
+  assert(fastest - slowest < .08 * fastest + .0001, target + ' varied speed: ' + [slowest, fastest]);
 }
 
 async function checkSlowDiagonal(page, reset) {
@@ -49,7 +49,8 @@ async function checkSlowDiagonal(page, reset) {
       const panAxis = width < height ? 0 : 1;
       // Move away from the nearest camera bound in each viewport.
       const sign = width < height ? -1 : 1;
-      const radius = sign * pad.width * .33 * .26;
+      const deflection = hz === 120 ? .17 : .26;
+      const radius = sign * pad.width * .33 * deflection;
       const aim = degrees => {
         const angle = degrees * Math.PI / 180;
         return touch('touchMove', {x:x + radius * Math.cos(angle), y:y + radius * Math.sin(angle)});
@@ -58,12 +59,14 @@ async function checkSlowDiagonal(page, reset) {
       await aim(45);
       const cruise = await page.evaluate(hz => {
         window.sampleDiagonal(hz, hz); // Let the stick and camera reach cruising speed.
-        return window.sampleDiagonal(hz, hz);
+        const regular = window.sampleDiagonal(hz / 2, hz);
+        // Include a missed refresh; displayed distance must still match elapsed time.
+        return regular.concat(window.sampleDiagonal(hz / 2, hz, [500/hz, 1000/hz, 2000/hz, 500/hz]));
       }, hz);
-      checkRasterSteps(cruise.map(f => f.ground[panAxis]), -sign, hz, width + 'px ground');
-      checkRasterSteps(cruise.map(f => f.feet[1-panAxis]), sign, hz, width + 'px feet');
+      checkContinuousMotion(cruise, 'ground', panAxis, -sign);
+      checkContinuousMotion(cruise, 'feet', 1-panAxis, sign);
       const tracked = cruise.map(f => f.feet[panAxis]);
-      assert(Math.max(...tracked) - Math.min(...tracked) <= 1, 'wobble on the camera-follow axis');
+      assert(Math.max(...tracked) - Math.min(...tracked) < .15, 'wobble on the camera-follow axis');
 
       // A finger straddling 45 degrees keeps its pose. A deliberate turn changes it.
       const original = cruise.at(-1).facing;
@@ -79,7 +82,7 @@ async function checkSlowDiagonal(page, reset) {
     }
   }
   await cdp.detach();
-  console.log('Slow diagonal touch at 60/120 Hz: single-pixel canvas motion and stable facing in both orientations passed');
+  console.log('Slow diagonal touch at 60/120 Hz: continuous subpixel draws under irregular frames and stable facing in both orientations passed');
 }
 
 module.exports = {checkSlowDiagonal};

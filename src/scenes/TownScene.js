@@ -1,7 +1,8 @@
 import { actorTexture, talkBubble } from '../art/actors.js';
 import { scenery, propTexture } from '../art/scenery.js';
 import { terrainTexture } from '../art/terrain.js';
-import { blocks, surface } from '../art/pixels.js';
+import { ART_SCALE } from '../art/illustration.js';
+import { cacheScenery } from './scenery-cache.js';
 
 const WALK_SPEED = 67;
 const TALK_RADIUS = 27;
@@ -20,13 +21,6 @@ function facingDirection({x, y, analog}, previous) {
   return horizontal ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down');
 }
 
-function drawCoordinate(previous, current, alpha, scale, scroll) {
-  // Keep a resting foot anchored to the scenery while the camera settles.
-  if (previous === current) return Math.round(current * scale);
-  const projected = Phaser.Math.Linear(previous, current, alpha) * scale;
-  return Math.round(scroll) + Math.round(projected - scroll);
-}
-
 export class TownScene extends Phaser.Scene {
   constructor(map, ui, playerArt) {
     super('town');
@@ -40,17 +34,21 @@ export class TownScene extends Phaser.Scene {
     this.worldWidth = tiles[0].length * tileSize;
     this.worldHeight = tiles.length * tileSize;
     this.physics.world.setBounds(0,0,this.worldWidth,this.worldHeight);
-    this.cameras.main.setOrigin(0,0).setRoundPixels(true);
-    this.sceneryImages = [];
-    this.textures.addCanvas('ground', terrainTexture(this.map));
-    this.addMapImage(0,0,'ground').setOrigin(0).setDepth(-100);
+    this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight).setRoundPixels(false);
+    const ground = terrainTexture(this.map);
+    const groundPaint = ground.getContext('2d');
+    groundPaint.setTransform(ground.width / this.worldWidth, 0, 0, ground.height / this.worldHeight, 0, 0);
     this.solids = this.physics.add.staticGroup();
     this.barriers = [];
     tiles.forEach((row,y) => [...row].forEach((tile,x) => {
       if (tile === '#' || tile === '~') this.addSolid(x*tileSize,y*tileSize,tileSize,tileSize);
     }));
-    for (const prop of this.map.props) this.addProp(prop);
-    this.createActors();
+    const sceneryImages = this.map.props.map(prop => this.addProp(prop, groundPaint)).filter(Boolean);
+    this.textures.addCanvas('ground', ground);
+    this.add.image(0,0,'ground').setOrigin(0).setDisplaySize(this.worldWidth, this.worldHeight).setDepth(-100);
+    this.textures.addSpriteSheet('hero', this.playerArt.sheet, this.playerArt);
+    this.textures.addCanvas('keeper', actorTexture('keeper'));
+    this.textures.addCanvas('talk-bubble', talkBubble());
 
     // Rendered sprites use their feet as the origin. A small separate body slides along walls.
     this.walker = this.add.zone(spawn[0],spawn[1]-3,10,6);
@@ -60,8 +58,8 @@ export class TownScene extends Phaser.Scene {
     this.physics.add.collider(this.walker,this.solids);
     this.facing = 'down';
     this.strideDistance = 0;
-    this.player = this.add.image(...spawn, 'hero', this.playerArt.directions.down.idle).setOrigin(.5,1);
-    this.marker = this.add.image(...spawn,'player-marker').setOrigin(.5,1);
+    this.player = this.add.image(...spawn, 'hero', this.playerArt.directions.down.idle)
+      .setOrigin(.5,1).setScale(1 / this.playerArt.pixelsPerUnit);
     this.stepMs = 1000 / this.physics.world.fps;
     this.remainderMs = 0;
     this.previousFeet = new Phaser.Math.Vector2(...spawn);
@@ -69,19 +67,19 @@ export class TownScene extends Phaser.Scene {
     this.previousScroll = new Phaser.Math.Vector2();
     this.scrollTarget = new Phaser.Math.Vector2();
     this.ui.onStop = () => {
-      this.body.stop();
-      this.previousFeet.set(this.body.center.x, this.body.bottom);
+      // The fixed simulation can be one tick ahead; stop on the last displayed foot.
+      this.body.reset(this.player.x, this.player.y - this.body.halfHeight);
+      this.previousFeet.set(this.player.x, this.player.y);
       this.stand();
     };
 
-    this.people = npcs.map(person => {
+    for (const person of npcs) {
       const [x,y] = person.at;
-      this.addMapImage(x,y,'keeper').setOrigin(.5,1).setDepth(y);
+      sceneryImages.push(this.add.image(x,y,'keeper').setOrigin(.5,1).setScale(1 / ART_SCALE).setDepth(y));
       this.addSolid(x-5,y-5,10,5,person.id);
-      const bubble = this.addMapImage(x,y-27,'talk-bubble').setOrigin(.5,1).setDepth(y+.2);
-      return {person,bubble};
-    });
-    this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      sceneryImages.push(this.add.image(x,y-27,'talk-bubble').setOrigin(.5,1).setScale(1 / ART_SCALE).setDepth(y+.2));
+    }
+    this.showSceneryAt = cacheScenery(this, sceneryImages, tileSize * 2);
     this.resize();
     this.scale.on('resize',this.resize,this);
     this.events.once('shutdown', () => {
@@ -98,34 +96,23 @@ export class TownScene extends Phaser.Scene {
     this.barriers.push({rect:new Phaser.Geom.Rectangle(x,y,width,height), owner});
   }
 
-  addMapImage(x, y, texture) {
-    const image = this.add.image(x, y, texture);
-    this.sceneryImages.push({image, x, y});
-    return image;
-  }
-
-  addProp([kind,x,y,count]) {
+  addProp([kind,x,y,count], groundPaint) {
     const definition = scenery[kind];
     const variant = kind === 'fence' ? count : Math.abs(x*7+y*13)%3;
     const key = kind+'-'+variant;
     if (!this.textures.exists(key)) this.textures.addCanvas(key,propTexture(kind,variant));
-    const image = this.addMapImage(x,y,key).setOrigin(.5,1);
-    image.setDepth(['garden','flowers','reeds'].includes(kind) ? -1 : y);
-    const footprint = kind === 'fence' ? [-image.width/2,-11,image.width,9] : definition.body;
+    const source = this.textures.get(key).getSourceImage();
+    const w = source.width / ART_SCALE, h = source.height / ART_SCALE;
+    if (['garden','flowers','reeds'].includes(kind)) {
+      groundPaint.drawImage(source, x - w / 2, y - h, w, h);
+      return;
+    }
+    const footprint = kind === 'fence' ? [-w/2,-11,w,9] : definition.body;
     if (footprint) {
       const [dx,dy,w,h] = footprint;
       this.addSolid(x+dx,y+dy,w,h);
     }
-  }
-
-  createActors() {
-    this.textures.addSpriteSheet('hero', this.playerArt.sheet, this.playerArt);
-    this.textures.addCanvas('keeper',actorTexture('keeper'));
-    this.textures.addCanvas('talk-bubble',talkBubble());
-    const ctx = surface(9,6);
-    blocks(ctx,'#5a5739',[0,0,9,2],[1,2,7,1],[2,3,5,1],[3,4,3,1],[4,5,1,1]);
-    blocks(ctx,'#ffda83',[1,0,7,1],[2,1,5,1],[3,2,3,1],[4,3,1,1]);
-    this.textures.addCanvas('player-marker',ctx.canvas);
+    return this.add.image(x,y,key).setOrigin(.5,1).setScale(1 / ART_SCALE).setDepth(y);
   }
 
   resize() {
@@ -133,29 +120,20 @@ export class TownScene extends Phaser.Scene {
     if (this.viewWidth === camera.width && this.viewHeight === camera.height) return;
     this.viewWidth = camera.width;
     this.viewHeight = camera.height;
-    // Phaser Canvas rounds positions before camera zoom. Project the art at resize
-    // so the camera's integer scroll advances one canvas pixel at a time.
     const scale = Math.max(camera.width / this.worldWidth, camera.height / this.worldHeight);
-    this.mapScale = scale;
-    camera.setBounds(0, 0, Math.round(this.worldWidth * scale), Math.round(this.worldHeight * scale));
-    for (const {image, x, y} of this.sceneryImages) {
-      image.setScale(scale).setPosition(Math.round(x * scale), Math.round(y * scale));
-    }
-    this.player.setScale(scale);
-    this.marker.setScale(scale);
+    camera.setZoom(scale);
     this.lookAhead = Phaser.Math.Clamp(235 - camera.height / scale, 22, 42);
     this.getFollowTarget(this.scroll);
     this.previousScroll.copy(this.scroll);
   }
 
   getFollowTarget(out) {
-    this.cameras.main.getScroll(this.body.center.x * this.mapScale,
-      (this.body.bottom - this.lookAhead) * this.mapScale, out);
+    this.cameras.main.getScroll(this.body.center.x, this.body.bottom - this.lookAhead, out);
   }
 
   nearestPerson(x,y) {
     let closest = null, distance = TALK_RADIUS;
-    for (const {person} of this.people) {
+    for (const person of this.map.npcs) {
       const [px,py] = person.at;
       const d = Math.hypot(px-x,py-y);
       if (d > distance) continue;
@@ -206,20 +184,18 @@ export class TownScene extends Phaser.Scene {
     const lerp = Phaser.Math.Linear;
     const sx = lerp(this.previousScroll.x, this.scroll.x, alpha);
     const sy = lerp(this.previousScroll.y, this.scroll.y, alpha);
-    this.cameras.main.setScroll(Math.round(sx), Math.round(sy));
-    const scale = this.mapScale;
-    const px = drawCoordinate(this.previousFeet.x, this.body.center.x, alpha, scale, sx);
-    const py = drawCoordinate(this.previousFeet.y, this.body.bottom, alpha, scale, sy);
+    this.cameras.main.setScroll(sx, sy);
+    const px = lerp(this.previousFeet.x, this.body.center.x, alpha);
+    const py = lerp(this.previousFeet.y, this.body.bottom, alpha);
     this.player.setPosition(px, py);
-    this.marker.setPosition(px, py - Math.round((this.player.height + 2) * scale));
-    const depth = Math.round(lerp(this.previousFeet.y, this.body.bottom, alpha));
-    if (this.player.depth !== depth + .1) {
-      this.player.setDepth(depth + .1);
-      this.marker.setDepth(depth + .2);
+    const depth = Math.round(py) + .1;
+    if (this.player.depth !== depth) {
+      this.player.setDepth(depth);
+      this.showSceneryAt(depth);
     }
   }
 
-  update(time, delta) {
+  update(_time, delta) {
     // Keep the fractional tick for rendering. Limit catch-up after a suspended tab.
     this.remainderMs += Math.min(delta, MAX_CATCHUP_MS);
     while (this.remainderMs + 1e-8 >= this.stepMs) {
@@ -229,8 +205,6 @@ export class TownScene extends Phaser.Scene {
     this.remainderMs = Math.max(0, this.remainderMs);
     this.renderPlayer(this.remainderMs / this.stepMs);
 
-    const bob = this.reducedMotion || this.ui.blocked ? 0 : Math.round(Math.sin(time/380));
-    for (const {person,bubble} of this.people) bubble.y = Math.round((person.at[1]-27+bob) * this.mapScale);
     const px = Math.round(this.body.center.x), py = Math.round(this.body.bottom);
     const nearby = this.nearestPerson(px,py);
     if (nearby !== this.ui.nearby) this.ui.setNearby(nearby);
