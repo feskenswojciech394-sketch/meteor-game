@@ -4,7 +4,7 @@ const CACHE = PREFIX + BUILD;
 const ENTRY = new URL('./index.html', self.registration.scope).href;
 const PLAYER = './assets/player.json';
 const CORE = [
-  './src/core/dialogue-state.mjs',
+  './src/core/dialogue-state.mjs', './src/core/world-rules.mjs',
   './index.html', './manifest.json', './src/style.css', './src/main.js',
   './src/controls.js', './src/scenes/TownScene.js', './src/scenes/scenery-cache.js', './src/art/illustration.js',
   './src/art/terrain.js', './src/art/scenery.js', './src/art/actors.js', './src/art/icons.js',

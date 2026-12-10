@@ -97,7 +97,20 @@ node --test tests/backend/*.test.mjs
 | `advance()` | 返回下一句或 `null` | 继续对白。确认最后一句时登记该 NPC 已完成交谈并返回 `null` |
 | `objectiveStatus(goal)` | 接受地图的 `objective`，返回 `{done: boolean, text: string}` 或 `null` | 读取完成状态和对应文案。地图无目标时返回 `null` |
 
-对白行的 `speaker` 为原 NPC 对象，`text` 为当前台词，`number` 为从 1 开始的句号，`total` 为总句数，`last` 为最后一句标记。界面提前关闭对话框时停止调用 `advance()`，再次打开调用 `start()`，从第一句开始。按键、焦点、弹窗和按钮文案由 `GameUI` 处理。[界面调用](../src/controls.js)
+对白行的 `speaker` 为原 NPC 对象，`text` 为当前台词，`number` 为从 1 开始的句序，`total` 为总句数，`last` 为最后一句标记。界面提前关闭对话框时停止调用 `advance()`，再次打开调用 `start()`，从第一句开始。按键、焦点、弹窗和按钮文案由 `GameUI` 处理。[界面调用](../src/controls.js)
+
+## 世界规则
+
+碰撞矩形使用 `{x, y, width, height, owner}`。前四个字段为地图坐标中的有限数值，`x`、`y` 是矩形左上角。NPC 的碰撞矩形用该 NPC 的 ID 字符串作为 `owner`，其余为 `null`。场景用这些矩形创建 Phaser 碰撞体，核心模块用同一组数据判定视线。[核心模块](../src/core/world-rules.mjs) · [场景调用](../src/scenes/TownScene.js)
+
+| 导出 | 输入与返回 | 用途 |
+| --- | --- | --- |
+| `playerCollider` | `{width: number, height: number}` | 主角碰撞体宽高，以脚底为下边缘中心 |
+| `terrainBarriers(map)` | 接受地图的 `tiles`、`tileSize`，返回碰撞矩形数组 | 按行收集墙和水面的碰撞矩形 |
+| `npcBarrier(person)` | 接受 NPC 对象，返回碰撞矩形 | 产生带 NPC ID 的碰撞矩形 |
+| `propBarrier(kind, x, y, textureWidth, footprint)` | 接受物件种类、脚底坐标、地图单位纹理宽度与可选偏移元组 `[dx, dy, width, height]`，返回碰撞矩形或 `null` | 将物件碰撞范围转换为世界坐标。围栏宽度取纹理宽度 |
+| `nearestPerson(npcs, barriers, x, y)` | 接受 NPC 数组、碰撞矩形数组和主角脚底坐标，返回原 NPC 对象或 `null` | 查找距离不超过 27 且视线可达的最近 NPC。同距时取后登记者。视线位于双方脚底上方 3 个地图单位，并忽略目标自身的碰撞矩形 |
+| `areaName(map, x, y)` | 接受地图的 `areas`、`defaultArea` 和主角脚底坐标，返回区域名字符串 | 按地图定义顺序确定区域。场景在查找 NPC 和区域前沿用整数脚底坐标 |
 
 ## 待拆分的混合职责
 
@@ -105,6 +118,5 @@ node --test tests/backend/*.test.mjs
 
 | 位置 | 同一处代码目前负责的内容 |
 | --- | --- |
-| [TownScene.js](../src/scenes/TownScene.js) 的 `addProp`、`nearestPerson`、`update` | 判定碰撞、视线、可交谈对象与区域，同时创建画面对象和更新界面 |
 | [main.js](../src/main.js) 的 `enterTown` | 选择地图、载入数据、检查 NPC 对白引用，同时初始化 UI 和 Phaser 画布 |
 | [scenery.js](../src/art/scenery.js) 的 `scenery` | 物件绘制函数和碰撞矩形 `body` 放在同一份美术定义里 |

@@ -3,9 +3,9 @@ import { scenery, propTexture } from '../art/scenery.js';
 import { terrainTexture } from '../art/terrain.js';
 import { ART_SCALE } from '../art/illustration.js';
 import { cacheScenery } from './scenery-cache.js';
+import { areaName, nearestPerson, npcBarrier, playerCollider, propBarrier, terrainBarriers } from '../core/world-rules.mjs';
 
 const WALK_SPEED = 67;
-const TALK_RADIUS = 27;
 const CAMERA_LERP = 0.1; // per 60 Hz physics tick
 const MAX_CATCHUP_MS = 250;
 const FACING_AXIS_RATIO = 1.25;
@@ -40,9 +40,7 @@ export class TownScene extends Phaser.Scene {
     groundPaint.setTransform(ground.width / this.worldWidth, 0, 0, ground.height / this.worldHeight, 0, 0);
     this.solids = this.physics.add.staticGroup();
     this.barriers = [];
-    tiles.forEach((row,y) => [...row].forEach((tile,x) => {
-      if (tile === '#' || tile === '~') this.addSolid(x*tileSize,y*tileSize,tileSize,tileSize);
-    }));
+    for (const barrier of terrainBarriers(this.map)) this.addSolid(barrier);
     const sceneryImages = this.map.props.map(prop => this.addProp(prop, groundPaint)).filter(Boolean);
     this.textures.addCanvas('ground', ground);
     this.add.image(0,0,'ground').setOrigin(0).setDisplaySize(this.worldWidth, this.worldHeight).setDepth(-100);
@@ -51,7 +49,7 @@ export class TownScene extends Phaser.Scene {
     this.textures.addCanvas('talk-bubble', talkBubble());
 
     // Rendered sprites use their feet as the origin. A small separate body slides along walls.
-    this.walker = this.add.zone(spawn[0],spawn[1]-3,10,6);
+    this.walker = this.add.zone(spawn[0], spawn[1] - playerCollider.height / 2, playerCollider.width, playerCollider.height);
     this.physics.add.existing(this.walker);
     this.body = this.walker.body;
     this.body.setCollideWorldBounds(true);
@@ -76,7 +74,7 @@ export class TownScene extends Phaser.Scene {
     for (const person of npcs) {
       const [x,y] = person.at;
       sceneryImages.push(this.add.image(x,y,'keeper').setOrigin(.5,1).setScale(1 / ART_SCALE).setDepth(y));
-      this.addSolid(x-5,y-5,10,5,person.id);
+      this.addSolid(npcBarrier(person));
       sceneryImages.push(this.add.image(x,y-27,'talk-bubble').setOrigin(.5,1).setScale(1 / ART_SCALE).setDepth(y+.2));
     }
     this.showSceneryAt = cacheScenery(this, sceneryImages, tileSize * 2);
@@ -91,9 +89,10 @@ export class TownScene extends Phaser.Scene {
     document.getElementById('loading').hidden = true;
   }
 
-  addSolid(x,y,width,height,owner = null) {
+  addSolid(barrier) {
+    const {x, y, width, height} = barrier;
     this.solids.add(this.add.zone(x+width/2,y+height/2,width,height));
-    this.barriers.push({rect:new Phaser.Geom.Rectangle(x,y,width,height), owner});
+    this.barriers.push(barrier);
   }
 
   addProp([kind,x,y,count], groundPaint) {
@@ -107,11 +106,8 @@ export class TownScene extends Phaser.Scene {
       groundPaint.drawImage(source, x - w / 2, y - h, w, h);
       return;
     }
-    const footprint = kind === 'fence' ? [-w/2,-11,w,9] : definition.body;
-    if (footprint) {
-      const [dx,dy,w,h] = footprint;
-      this.addSolid(x+dx,y+dy,w,h);
-    }
+    const barrier = propBarrier(kind, x, y, w, definition.body);
+    if (barrier) this.addSolid(barrier);
     return this.add.image(x,y,key).setOrigin(.5,1).setScale(1 / ART_SCALE).setDepth(y);
   }
 
@@ -129,20 +125,6 @@ export class TownScene extends Phaser.Scene {
 
   getFollowTarget(out) {
     this.cameras.main.getScroll(this.body.center.x, this.body.bottom - this.lookAhead, out);
-  }
-
-  nearestPerson(x,y) {
-    let closest = null, distance = TALK_RADIUS;
-    for (const person of this.map.npcs) {
-      const [px,py] = person.at;
-      const d = Math.hypot(px-x,py-y);
-      if (d > distance) continue;
-      const sight = new Phaser.Geom.Line(x,y-3,px,py-3);
-      if (this.barriers.some(({rect,owner}) => owner !== person.id && Phaser.Geom.Intersects.LineToRectangle(sight,rect))) continue;
-      closest = person;
-      distance = d;
-    }
-    return closest;
   }
 
   stand() {
@@ -206,9 +188,8 @@ export class TownScene extends Phaser.Scene {
     this.renderPlayer(this.remainderMs / this.stepMs);
 
     const px = Math.round(this.body.center.x), py = Math.round(this.body.bottom);
-    const nearby = this.nearestPerson(px,py);
+    const nearby = nearestPerson(this.map.npcs, this.barriers, px, py);
     if (nearby !== this.ui.nearby) this.ui.setNearby(nearby);
-    const area = this.map.areas.find(({rect:[x,y,w,h]}) => px >= x && py >= y && px < x+w && py < y+h);
-    this.ui.setArea(area?.name ?? this.map.defaultArea);
+    this.ui.setArea(areaName(this.map, px, py));
   }
 }
