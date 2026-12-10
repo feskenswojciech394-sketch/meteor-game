@@ -2,6 +2,52 @@ import { drawIcons } from './art/icons.js';
 import { drawPortrait, loadPlayerArt } from './art/actors.js';
 import { GameUI } from './controls.js';
 import { readJSON, resolveMapFiles, validateMapDialogues } from './core/world-loader.mjs';
+import { applyPrologueAction, createPrologue, loadPrologue, savePrologue } from './core/prologue.mjs';
+
+function memoryStorage() {
+  const items = new Map();
+  return {getItem: key => items.get(key) ?? null, setItem: (key, value) => { items.set(key, String(value)); }};
+}
+
+// Follows docs/backend.md: events are delivered only after the new state is saved.
+// Storage failures fall back to an in-memory save so the day can still be played.
+function openProgress() {
+  let storage;
+  let notice = null;
+  try {
+    storage = window.localStorage;
+  } catch {
+    storage = null;
+  }
+  storage ??= memoryStorage();
+  let state;
+  try {
+    state = loadPrologue(storage) ?? createPrologue();
+  } catch (error) {
+    console.warn('序章存档无法读取', error);
+    notice = '存档无法读取，已从上午重新开始';
+    state = createPrologue();
+  }
+  return {
+    notice,
+    get state() { return state; },
+    dispatch(action) {
+      const result = applyPrologueAction(state, action);
+      if (result.state !== state) {
+        try {
+          savePrologue(storage, result.state);
+        } catch (error) {
+          console.warn('序章存档写入失败', error);
+          storage = memoryStorage();
+          savePrologue(storage, result.state);
+          this.onNotice?.('无法存档，本次进度只保留到关闭页面');
+        }
+      }
+      state = result.state;
+      return result.events;
+    }
+  };
+}
 
 function bindFullscreen() {
   const button = document.getElementById('fullscreen');
@@ -41,7 +87,7 @@ async function enterTown() {
     readJSON('./assets/player.json').then(loadPlayerArt), import('./scenes/TownScene.js')
   ]);
   validateMapDialogues(map, dialogues);
-  const ui = new GameUI(map,dialogues);
+  const ui = new GameUI(map,dialogues,openProgress());
   const host = document.getElementById('game');
   const canvasSize = () => {
     const {width, height} = host.getBoundingClientRect();

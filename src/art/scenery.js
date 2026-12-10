@@ -385,6 +385,92 @@ function flowers(ctx, variant) {
   }
 }
 
+// Goods share one painter in the world shelf and the tidying panel.
+// Each is drawn with its bottom centre at the origin.
+const goods = {
+  jar(ctx) {
+    path(ctx, 'M-1.5 -3.4 Q-1.75 -1.5 -1.45 -.25 Q0 .3 1.45 -.25 Q1.75 -1.5 1.5 -3.4 Z', '#e3a548', '#93653a', .28);
+    path(ctx, 'M-1.45 -2.35 H1.45 V-1.25 H-1.45 Z', '#f8e9c4');
+    path(ctx, 'M-1.05 -3 Q-1.2 -1.6 -1 -.8', null, '#ffe2a2', .32);
+    path(ctx, 'M-1.65 -4.3 H1.65 V-3.35 H-1.65 Z', '#b4563f', '#7d4a3a', .24);
+  },
+  apple(ctx) {
+    ellipse(ctx, 0, -1.1, 1.18, 1.08, '#d0583f');
+    ellipse(ctx, -.38, -1.45, .38, .3, '#f39a76');
+    path(ctx, 'M0 -2.1 Q.1 -2.6 .35 -2.85', null, '#6d5038', .28);
+    ellipse(ctx, .7, -2.55, .5, .24, '#7ea36c', -.5);
+  },
+  loaf(ctx) {
+    path(ctx, 'M-2.5 0 Q-2.7 -2 0 -2.3 Q2.7 -2 2.5 0 Z', '#d39a5c', '#946139', .28);
+    path(ctx, 'M-1.3 -.9 L-.8 -1.8 M0 -.9 L.5 -1.9 M1.3 -.9 L1.7 -1.6', null, '#f4cf93', .34);
+  },
+  can(ctx) {
+    path(ctx, 'M-1.05 0 V-2.8 H1.05 V0 Z', '#4f8f84', '#38605a', .24);
+    path(ctx, 'M-1.05 -2.05 H1.05 V-1 H-1.05 Z', '#f2e0b4');
+    ellipse(ctx, 0, -2.8, 1.05, .32, '#a9bdb4');
+  }
+};
+
+function good(ctx, kind, x, y, turn = 0, scale = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(turn);
+  ctx.scale(scale, scale);
+  goods[kind](ctx);
+  ctx.restore();
+}
+
+// The produce stand under the shop window. Variant 0 is untidy, 1 is tidied.
+function shelf(ctx, tidy) {
+  shadow(ctx, 12, 19.1, 11.2, 1.5);
+  path(ctx, 'M3 3.6 L21 3.2 L21 15.4 L3 15.7 Z', gradient(ctx, 0, 3, 0, 16, [[0, '#d3ac80'], [1, '#b98e68']]), '#86644b', .45);
+  path(ctx, 'M3 6.2 L21 5.9 M3 12.2 L21 11.9', null, '#a98060', .35);
+  path(ctx, 'M3 2.4 V19 M21 2 V18.7', null, '#7d5c44', 1.6);
+  path(ctx, 'M2.6 3.2 V18.4', null, '#b58d67', .45);
+  path(ctx, 'M1.6 2.6 L22.4 2.1', null, '#8a664c', 1.3);
+  for (const y of [8.7, 15.1]) {
+    path(ctx, `M1.7 ${y} L22.3 ${y - .3} L22.5 ${y + 1.45} L1.5 ${y + 1.7} Z`, '#e3bb8c', '#86644b', .4);
+    path(ctx, `M2.2 ${y + .35} L21.8 ${y + .05}`, null, '#f6d8ac', .35);
+  }
+  ctx.save();
+  ctx.translate(12, 2.5);
+  ctx.rotate(tidy ? 0 : .32);
+  path(ctx, 'M-.8 0 L-.8 1 M.8 0 L.8 1', null, '#6d5a49', .25);
+  path(ctx, 'M-2.4 1 H2.4 V3.3 H-2.4 Z', '#386e68', '#cba575', .35);
+  path(ctx, 'M-1.4 2.15 H1.4', null, '#f4e2b5', .5);
+  ctx.restore();
+  if (tidy) {
+    good(ctx, 'jar', 5, 8.7);
+    good(ctx, 'jar', 8.1, 8.65);
+    for (const [x, y] of [[13.4, 8.65], [15.7, 8.6], [18, 8.55], [14.6, 7.1], [16.9, 7.05]]) good(ctx, 'apple', x, y);
+    good(ctx, 'loaf', 6.4, 15.05);
+    good(ctx, 'loaf', 9.6, 14.95, 0, .82);
+    for (const x of [13.9, 16.3, 18.7]) good(ctx, 'can', x, 14.95);
+    good(ctx, 'can', 15.1, 12.2, 0, .9);
+  } else {
+    good(ctx, 'jar', 5, 8.7);
+    good(ctx, 'jar', 9.6, 7.5, 1.45);
+    good(ctx, 'apple', 14.2, 8.6);
+    good(ctx, 'apple', 19.2, 8.5);
+    good(ctx, 'loaf', 7.2, 14.7, -.5);
+    good(ctx, 'can', 14.8, 15);
+    good(ctx, 'can', 18.9, 14, 1.55);
+    good(ctx, 'apple', 6.2, 19.6);
+    good(ctx, 'apple', 16.4, 19.8);
+    good(ctx, 'can', 21.6, 19.6, 1.6);
+  }
+}
+
+// Large single-item drawings for the tidying panel buttons.
+export function goodsIcon(kind) {
+  const ctx = surface(8, 8, 24);
+  const scales = {jar: 1.45, apple: 2.4, loaf: 1.35, can: 1.9};
+  if (kind === 'apples') {
+    for (const [x, y] of [[2.5, 6.8], [5.4, 6.8], [4, 4.6]]) good(ctx, 'apple', x, y, 0, 1.25);
+  } else good(ctx, kind, 4, 7.2, 0, scales[kind]);
+  return ctx.canvas;
+}
+
 export const scenery = {
   pine: {size:[44,52], draw:pine},
   oak: {size:[44,45], draw:oak},
@@ -398,7 +484,8 @@ export const scenery = {
   stones: {size:[19,13], draw:stones},
   bush: {size:[23,15], draw:bush},
   reeds: {size:[15,13], draw:reeds},
-  flowers: {size:[20,13], draw:flowers}
+  flowers: {size:[20,13], draw:flowers},
+  shelf: {size:[24,20], draw:shelf}
 };
 
 export function propTexture(kind, variant = 0) {

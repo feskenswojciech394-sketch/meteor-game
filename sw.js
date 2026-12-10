@@ -5,10 +5,10 @@ const ENTRY = new URL('./index.html', self.registration.scope).href;
 const PLAYER = './assets/player.json';
 const CORE = [
   './src/core/dialogue-state.mjs', './src/core/world-rules.mjs',
-  './src/core/world-loader.mjs', './src/core/scenery-data.mjs',
+  './src/core/world-loader.mjs', './src/core/scenery-data.mjs', './src/core/prologue.mjs',
   './index.html', './manifest.json', './src/style.css', './src/main.js',
   './src/controls.js', './src/scenes/TownScene.js', './src/scenes/scenery-cache.js', './src/art/illustration.js',
-  './src/art/terrain.js', './src/art/scenery.js', './src/art/actors.js', './src/art/icons.js',
+  './src/art/terrain.js', './src/art/scenery.js', './src/art/actors.js', './src/art/icons.js', './src/art/sky.js',
   './assets/vendor/phaser-arcade-physics-3.90.0.min.js',
   './assets/fonts/town-regular.woff2', './assets/fonts/town-bold.woff2',
   './assets/icons/meteor-192.png', './assets/icons/meteor-512.png', './assets/world.json', PLAYER

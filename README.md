@@ -14,6 +14,8 @@ python3 -m http.server 8000
 
 电脑用方向键移动，手机拖动左侧摇杆。走近店主后点击「交谈」或按 **E** 开始、逐句继续。**Esc** 收起对话或暂停游戏。旋转手机时角色会留在原地，镜头随屏幕宽高调整。
 
+和店主打过招呼后，走到店门口左侧的货架前点击「整理」或按 **E**，把歪倒的货品逐个点回原位。完成整理后，左上角会出现「进入中午」，此后可以逐段推进到傍晚和夜晚。从下午进入傍晚时播放陨石坠落过场，点「跳过」或按 **Esc** 可跳过。进度存在浏览器里，重新打开会回到上次的时段，坠落过场不会重播。
+
 首次联网打开并缓存完成后可以离线重开。Android Chrome 在浏览器菜单中选择「安装应用」或「添加到主屏幕」。iOS Safari 使用「分享 → 添加到主屏幕」。安装与离线缓存需要 HTTPS 或本机 localhost。
 
 ## 项目结构
@@ -24,14 +26,15 @@ python3 -m http.server 8000
 | `src/main.js`、`src/controls.js` | 读入数据、启动 Phaser、处理键盘和摇杆 |
 | `src/scenes/TownScene.js` | 场景、碰撞、镜头和交谈距离 |
 | `src/core/prologue.mjs` | 序章任务、时段、剧情事件与存档 |
-| `src/art/` | 用 Canvas 曲线、笔触和渐变绘制地面、建筑、树木、角色与图标 |
+| `src/art/` | 用 Canvas 曲线、笔触和渐变绘制地面、建筑、树木、货架、角色、图标，以及时段光照和陨石效果（`sky.js`） |
 | `assets/player.json` | 主角图集、四向站立和行走帧、每个步态循环的距离 |
 | `assets/world.json`、`assets/maps/` | 地图索引与地图数据 |
 | `assets/dialogues/town.json` | 对话 ID 对应的逐句台词 |
 | `assets/vendor/`、`assets/icons/` | Phaser 3.90.0 Arcade Physics 发行版及其 MIT 许可、PWA 图标 |
 | `assets/fonts/` | 随游戏提供的中文字体子集与 OFL 许可，新剧情也可使用系统字体 |
 | `manifest.json`、`sw.js` | 安装信息与离线缓存 |
-| `.github/workflows/pages.yml`、`tests/smoke.cjs` | Pages 发布与浏览器试玩检查 |
+| `.github/workflows/pages.yml`、`tests/smoke.cjs`、`tests/prologue-ui.cjs` | Pages 发布与浏览器试玩检查，含货架、时段和坠落过场 |
+| `CLAUDE.md` | Claude Code 与 Codex 的前后端分工规则 |
 
 ## 扩展游戏
 

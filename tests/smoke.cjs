@@ -3,6 +3,7 @@ const { mkdir } = require('node:fs/promises');
 const { join } = require('node:path');
 const { chromium } = require('playwright-core');
 const { checkMovement } = require('./movement.cjs');
+const { checkPrologue } = require('./prologue-ui.cjs');
 
 const url = process.argv[2];
 const shots = process.env.METEOR_QA_SHOTS;
@@ -129,6 +130,7 @@ async function run() {
     console.log('Touch joystick, portrait, landscape rotation and tap-to-talk passed');
     await mobile.close();
     await checkMovement(browser, url, enterFixture);
+    await checkPrologue(browser, url);
   } finally {
     await browser.close();
   }
