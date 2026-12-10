@@ -1,12 +1,7 @@
 import { drawIcons } from './art/icons.js';
 import { drawPortrait, loadPlayerArt } from './art/actors.js';
 import { GameUI } from './controls.js';
-
-async function readJSON(path) {
-  const response = await fetch(path);
-  if (!response.ok) throw new Error('无法读取 ' + path + ' (' + response.status + ')');
-  return response.json();
-}
+import { readJSON, resolveMapFiles, validateMapDialogues } from './core/world-loader.mjs';
 
 function bindFullscreen() {
   const button = document.getElementById('fullscreen');
@@ -40,18 +35,12 @@ async function enterTown() {
     await new Promise(resolve => window.addEventListener('load',resolve,{once:true}));
   }
   if (!window.Phaser) throw new Error('Phaser 加载失败');
-  const world = await readJSON('./assets/world.json');
-  const selected = new URLSearchParams(location.search).get('map') ?? world.startMap;
-  if (!Object.hasOwn(world.maps, selected)) throw new Error('找不到地图 ' + selected);
+  const {mapPath, dialoguesPath} = await resolveMapFiles(location.search);
   const [map, dialogues, playerArt, {TownScene}] = await Promise.all([
-    readJSON(world.maps[selected]), readJSON(world.dialogues),
+    readJSON(mapPath), readJSON(dialoguesPath),
     readJSON('./assets/player.json').then(loadPlayerArt), import('./scenes/TownScene.js')
   ]);
-  for (const person of map.npcs) {
-    if (!Array.isArray(dialogues[person.dialogue]) || !dialogues[person.dialogue].length) {
-      throw new Error('缺少' + person.name + '的对白');
-    }
-  }
+  validateMapDialogues(map, dialogues);
   const ui = new GameUI(map,dialogues);
   const host = document.getElementById('game');
   const canvasSize = () => {

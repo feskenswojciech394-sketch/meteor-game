@@ -112,11 +112,20 @@ node --test tests/backend/*.test.mjs
 | `nearestPerson(npcs, barriers, x, y)` | 接受 NPC 数组、碰撞矩形数组和主角脚底坐标，返回原 NPC 对象或 `null` | 查找距离不超过 27 且视线可达的最近 NPC。同距时取后登记者。视线位于双方脚底上方 3 个地图单位，并忽略目标自身的碰撞矩形 |
 | `areaName(map, x, y)` | 接受地图的 `areas`、`defaultArea` 和主角脚底坐标，返回区域名字符串 | 按地图定义顺序确定区域。场景在查找 NPC 和区域前沿用整数脚底坐标 |
 
+## 地图启动
+
+`main.js` 将页面查询字符串传给世界加载模块，并在地图、对白和角色资源读取完成后校验对白。画布、加载失败提示和重试按钮由入口管理。[核心模块](../src/core/world-loader.mjs) · [启动调用](../src/main.js)
+
+| 函数 | 输入与返回 | 用途 |
+| --- | --- | --- |
+| `readJSON(path)` | 接受项目相对路径字符串，返回解析后的 JSON Promise | HTTP 失败时抛出包含路径和状态码的错误，解析失败时传回原始错误 |
+| `resolveMapFiles(search)` | 接受查询字符串，返回 `Promise<{mapPath: string, dialoguesPath: string}>` | 读取世界索引，按 `?map=地图ID` 选择地图。没有 `map` 参数时使用 `startMap`，地图未登记时报告原地图 ID |
+| `validateMapDialogues(map, dialogues)` | 接受地图对象与对白对象，返回 `undefined` | 确认每位 NPC 引用的是至少含一项的对白数组，失败时报告 NPC 名字。逐句类型与全地图引用由 `check-world.mjs` 校验 |
+
 ## 待拆分的混合职责
 
 项目负责人已确认以下拆分范围。
 
 | 位置 | 同一处代码目前负责的内容 |
 | --- | --- |
-| [main.js](../src/main.js) 的 `enterTown` | 选择地图、载入数据、检查 NPC 对白引用，同时初始化 UI 和 Phaser 画布 |
 | [scenery.js](../src/art/scenery.js) 的 `scenery` | 物件绘制函数和碰撞矩形 `body` 放在同一份美术定义里 |
