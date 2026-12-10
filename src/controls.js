@@ -1,3 +1,5 @@
+import { DialogueState } from './core/dialogue-state.mjs';
+
 const arrows = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 const STICK_DEAD_ZONE = 0.12;
 const STICK_RESPONSE_MS = 40;
@@ -5,11 +7,10 @@ const STICK_RESPONSE_MS = 40;
 export class GameUI {
   constructor(map, dialogues) {
     this.map = map;
-    this.dialogues = dialogues;
+    this.dialogue = new DialogueState(dialogues);
     this.keys = new Set();
     this.stick = { x: 0, y: 0, analog: true };
     this.stickTarget = { x: 0, y: 0 };
-    this.completed = new Set();
     this.talk = document.getElementById('conversation');
     this.pause = document.getElementById('paused');
     this.interact = document.getElementById('interact');
@@ -147,12 +148,12 @@ export class GameUI {
   }
 
   refreshObjective() {
-    const goal = this.map.objective;
-    this.objective.hidden = !goal;
-    if (!goal) return;
-    const done = this.completed.has(goal.npc);
+    const status = this.dialogue.objectiveStatus(this.map.objective);
+    this.objective.hidden = !status;
+    if (!status) return;
+    const {done, text} = status;
     document.getElementById('objective-label').textContent = done ? '交谈完成' : '当前目标';
-    document.getElementById('objective-text').textContent = done ? goal.done : goal.text;
+    document.getElementById('objective-text').textContent = text;
   }
 
   openPause() {
@@ -165,27 +166,24 @@ export class GameUI {
   startTalk() {
     if (this.blocked || !this.nearby) return;
     this.resetInput();
-    this.speaker = this.nearby;
-    this.page = 0;
-    document.getElementById('speaker').textContent = this.speaker.name;
-    this.showLine();
+    const line = this.dialogue.start(this.nearby);
+    document.getElementById('speaker').textContent = line.speaker.name;
+    this.showLine(line);
     this.talk.showModal();
     document.getElementById('next').focus({preventScroll:true});
   }
 
-  showLine() {
-    const lines = this.dialogues[this.speaker.dialogue];
-    document.getElementById('line').textContent = lines[this.page];
-    document.getElementById('line-count').textContent = (this.page+1) + ' / ' + lines.length;
-    document.getElementById('next').textContent = this.page === lines.length-1 ? '结束交谈' : '继续';
+  showLine({text, number, total, last}) {
+    document.getElementById('line').textContent = text;
+    document.getElementById('line-count').textContent = number + ' / ' + total;
+    document.getElementById('next').textContent = last ? '结束交谈' : '继续';
   }
 
   advance() {
     if (!this.talk.open) return;
-    this.page++;
-    if (this.page < this.dialogues[this.speaker.dialogue].length) this.showLine();
+    const line = this.dialogue.advance();
+    if (line) this.showLine(line);
     else {
-      this.completed.add(this.speaker.id);
       this.refreshObjective();
       this.talk.close();
     }

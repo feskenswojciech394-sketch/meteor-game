@@ -86,13 +86,25 @@ node --test tests/backend/*.test.mjs
 
 检查其他数据目录可用 `node tools/check-world.mjs <项目根目录>`。其他 Node 工具可导入 `checkWorld(projectRoot?)`，参数为项目根目录字符串，默认使用工具所在的仓库。返回的 `errors` 是诊断字符串数组，`maps`、`npcs`、`dialogues` 是分别统计的地图登记数、已读 NPC 条目数和对白条目数。[校验工具](../tools/check-world.mjs)
 
-## 已有代码中的混合职责
+## 对白进度与交谈目标
 
-以下四处等待项目负责人确认拆分范围。
+`new DialogueState(dialogues)` 接受对白 ID 到 `string[]` 的对象。每次进入地图创建一个实例，已完成交谈按本图 NPC ID 记录。[核心模块](../src/core/dialogue-state.mjs)
+
+| 方法 | 输入与返回 | 用途 |
+| --- | --- | --- |
+| `start(speaker)` | NPC 对象，返回对白行 | 从第一句开始或重开该 NPC 的对白 |
+| `currentLine()` | 返回对白行或 `null` | 读取当前句。尚未开始或已结束时返回 `null` |
+| `advance()` | 返回下一句或 `null` | 继续对白。确认最后一句时登记该 NPC 已完成交谈并返回 `null` |
+| `objectiveStatus(goal)` | 接受地图的 `objective`，返回 `{done: boolean, text: string}` 或 `null` | 读取完成状态和对应文案。地图无目标时返回 `null` |
+
+对白行的 `speaker` 为原 NPC 对象，`text` 为当前台词，`number` 为从 1 开始的句号，`total` 为总句数，`last` 为最后一句标记。界面提前关闭对话框时停止调用 `advance()`，再次打开调用 `start()`，从第一句开始。按键、焦点、弹窗和按钮文案由 `GameUI` 处理。[界面调用](../src/controls.js)
+
+## 待拆分的混合职责
+
+项目负责人已确认以下拆分范围。
 
 | 位置 | 同一处代码目前负责的内容 |
 | --- | --- |
-| [controls.js](../src/controls.js) 的 `startTalk`、`advance`、`refreshObjective` | 记录当前对白页、已交谈 NPC 和目标完成情况，同时操作对话框与文案 |
 | [TownScene.js](../src/scenes/TownScene.js) 的 `addProp`、`nearestPerson`、`update` | 判定碰撞、视线、可交谈对象与区域，同时创建画面对象和更新界面 |
 | [main.js](../src/main.js) 的 `enterTown` | 选择地图、载入数据、检查 NPC 对白引用，同时初始化 UI 和 Phaser 画布 |
 | [scenery.js](../src/art/scenery.js) 的 `scenery` | 物件绘制函数和碰撞矩形 `body` 放在同一份美术定义里 |
