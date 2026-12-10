@@ -108,7 +108,7 @@ node --test tests/backend/*.test.mjs
 | `playerCollider` | `{width: number, height: number}` | 主角碰撞体宽高，以脚底为下边缘中心 |
 | `terrainBarriers(map)` | 接受地图的 `tiles`、`tileSize`，返回碰撞矩形数组 | 按行收集墙和水面的碰撞矩形 |
 | `npcBarrier(person)` | 接受 NPC 对象，返回碰撞矩形 | 产生带 NPC ID 的碰撞矩形 |
-| `propBarrier(kind, x, y, textureWidth, footprint)` | 接受物件种类、脚底坐标、地图单位纹理宽度与可选偏移元组 `[dx, dy, width, height]`，返回碰撞矩形或 `null` | 将物件碰撞范围转换为世界坐标。围栏宽度取纹理宽度 |
+| `propBarrier(kind, x, y, textureWidth)` | 接受物件种类字符串、地图坐标中的脚底中心和纹理宽度，返回碰撞矩形或 `null` | 从物件数据查找碰撞范围并转换为世界坐标。围栏宽度取纹理宽度 |
 | `nearestPerson(npcs, barriers, x, y)` | 接受 NPC 数组、碰撞矩形数组和主角脚底坐标，返回原 NPC 对象或 `null` | 查找距离不超过 27 且视线可达的最近 NPC。同距时取后登记者。视线位于双方脚底上方 3 个地图单位，并忽略目标自身的碰撞矩形 |
 | `areaName(map, x, y)` | 接受地图的 `areas`、`defaultArea` 和主角脚底坐标，返回区域名字符串 | 按地图定义顺序确定区域。场景在查找 NPC 和区域前沿用整数脚底坐标 |
 
@@ -122,10 +122,11 @@ node --test tests/backend/*.test.mjs
 | `resolveMapFiles(search)` | 接受查询字符串，返回 `Promise<{mapPath: string, dialoguesPath: string}>` | 读取世界索引，按 `?map=地图ID` 选择地图。没有 `map` 参数时使用 `startMap`，地图未登记时报告原地图 ID |
 | `validateMapDialogues(map, dialogues)` | 接受地图对象与对白对象，返回 `undefined` | 确认每位 NPC 引用的是至少含一项的对白数组，失败时报告 NPC 名字。逐句类型与全地图引用由 `check-world.mjs` 校验 |
 
-## 待拆分的混合职责
+## 物件碰撞数据
 
-项目负责人已确认以下拆分范围。
+`scenery-data.mjs` 导出两份纯数据。`TownScene.js` 调用 `propBarrier()` 得到碰撞矩形，并调用 `propTexture()` 创建纹理。[碰撞数据](../src/core/scenery-data.mjs) · [纹理绘制](../src/art/scenery.js)
 
-| 位置 | 同一处代码目前负责的内容 |
-| --- | --- |
-| [scenery.js](../src/art/scenery.js) 的 `scenery` | 物件绘制函数和碰撞矩形 `body` 放在同一份美术定义里 |
+| 导出 | 类型 | 用途 |
+| --- | --- | --- |
+| `sceneryFootprints` | 对象，物件种类字符串 → `[dx, dy, width, height]` | 固定碰撞范围。四个字段为地图单位数值，`dx`、`dy` 是从物件脚底中心到碰撞矩形左上角的偏移。未登记的装饰没有固定碰撞范围 |
+| `fenceFootprint` | `{dy: number, height: number}` | 围栏的纵向偏移和碰撞高度。场景传入实际纹理宽度，矩形在围栏脚底水平居中 |

@@ -385,19 +385,18 @@ function flowers(ctx, variant) {
   }
 }
 
-// Gameplay footprints are measured from each picture's bottom-centre in map units.
 export const scenery = {
-  pine: {size:[44,52], draw:pine, body:[-5,-7,10,7]},
-  oak: {size:[44,45], draw:oak, body:[-5,-7,10,7]},
-  shop: {size:[128,98], draw:shop, body:[-54,-49,112,45]},
+  pine: {size:[44,52], draw:pine},
+  oak: {size:[44,45], draw:oak},
+  shop: {size:[128,98], draw:shop},
   fence: {size:[0,15], draw:fence},
   garden: {size:[50,25], draw:garden},
-  crate: {size:[16,16], draw:crate, body:[-6,-9,12,8]},
-  barrel: {size:[15,16], draw:barrel, body:[-5,-8,10,7]},
-  board: {size:[24,24], draw:notice, body:[-9,-6,18,5]},
-  sign: {size:[17,17], draw:sign, body:[-2,-5,4,4]},
-  stones: {size:[19,13], draw:stones, body:[-5,-5,10,4]},
-  bush: {size:[23,15], draw:bush, body:[-6,-5,12,4]},
+  crate: {size:[16,16], draw:crate},
+  barrel: {size:[15,16], draw:barrel},
+  board: {size:[24,24], draw:notice},
+  sign: {size:[17,17], draw:sign},
+  stones: {size:[19,13], draw:stones},
+  bush: {size:[23,15], draw:bush},
   reeds: {size:[15,13], draw:reeds},
   flowers: {size:[20,13], draw:flowers}
 };

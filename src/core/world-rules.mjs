@@ -1,3 +1,5 @@
+import { fenceFootprint, sceneryFootprints } from './scenery-data.mjs';
+
 const TALK_RADIUS = 27;
 const SIGHT_HEIGHT = 3;
 
@@ -18,9 +20,11 @@ export function npcBarrier(person) {
   return {x: x - 5, y: y - 5, width: 10, height: 5, owner: person.id};
 }
 
-export function propBarrier(kind, x, y, textureWidth, footprint) {
-  const bounds = kind === 'fence' ? [-textureWidth / 2, -11, textureWidth, 9] : footprint;
-  if (!bounds) return null;
+export function propBarrier(kind, x, y, textureWidth) {
+  const bounds = kind === 'fence'
+    ? [-textureWidth / 2, fenceFootprint.dy, textureWidth, fenceFootprint.height]
+    : sceneryFootprints[kind];
+  if (!Array.isArray(bounds)) return null;
   const [dx, dy, width, height] = bounds;
   return {x: x + dx, y: y + dy, width, height, owner: null};
 }

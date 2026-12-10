@@ -1,5 +1,5 @@
 import { actorTexture, talkBubble } from '../art/actors.js';
-import { scenery, propTexture } from '../art/scenery.js';
+import { propTexture } from '../art/scenery.js';
 import { terrainTexture } from '../art/terrain.js';
 import { ART_SCALE } from '../art/illustration.js';
 import { cacheScenery } from './scenery-cache.js';
@@ -96,7 +96,6 @@ export class TownScene extends Phaser.Scene {
   }
 
   addProp([kind,x,y,count], groundPaint) {
-    const definition = scenery[kind];
     const variant = kind === 'fence' ? count : Math.abs(x*7+y*13)%3;
     const key = kind+'-'+variant;
     if (!this.textures.exists(key)) this.textures.addCanvas(key,propTexture(kind,variant));
@@ -106,7 +105,7 @@ export class TownScene extends Phaser.Scene {
       groundPaint.drawImage(source, x - w / 2, y - h, w, h);
       return;
     }
-    const barrier = propBarrier(kind, x, y, w, definition.body);
+    const barrier = propBarrier(kind, x, y, w);
     if (barrier) this.addSolid(barrier);
     return this.add.image(x,y,key).setOrigin(.5,1).setScale(1 / ART_SCALE).setDepth(y);
   }
