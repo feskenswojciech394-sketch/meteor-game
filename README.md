@@ -23,6 +23,7 @@ python3 -m http.server 8000
 | `index.html`、`src/style.css` | 游戏页面、对话框与横竖屏布局 |
 | `src/main.js`、`src/controls.js` | 读入数据、启动 Phaser、处理键盘和摇杆 |
 | `src/scenes/TownScene.js` | 场景、碰撞、镜头和交谈距离 |
+| `src/core/prologue.mjs` | 序章任务、时段、剧情事件与存档 |
 | `src/art/` | 用 Canvas 曲线、笔触和渐变绘制地面、建筑、树木、角色与图标 |
 | `assets/player.json` | 主角图集、四向站立和行走帧、每个步态循环的距离 |
 | `assets/world.json`、`assets/maps/` | 地图索引与地图数据 |
@@ -33,6 +34,8 @@ python3 -m http.server 8000
 | `.github/workflows/pages.yml`、`tests/smoke.cjs` | Pages 发布与浏览器试玩检查 |
 
 ## 扩展游戏
+
+修改地图、NPC 或对白后，运行 `node tools/check-world.mjs` 校验整个世界索引。序章动作、存档字段和前端接入示例见[游戏数据与序章接口](docs/backend.md)。
 
 - **新增地图**　复制 `assets/maps/main-street.json`，在 `assets/world.json` 的 `maps` 里加一项，例如 `"garden": "./assets/maps/garden.json"`。访问 `./?map=garden` 可直接试玩，将 `startMap` 改为 `garden` 可设为默认地图。离线缓存会读取这个索引。
 - **画地形**　`tiles` 每行等宽，一格 16×16 像素。`.` 是草，`=` 是路，`#` 是可碰撞的石墙，`~` 是水。坐标从左上角向右、向下递增。`spawn`、NPC 的 `at` 和 `props` 都使用原始地图像素，以脚底为锚点。`props` 条目形如 `["oak", 80, 120]`。围栏多一个长度参数，例如 `["fence", 96, 80, 4]`。其他种类及碰撞范围见 `src/art/scenery.js`。
