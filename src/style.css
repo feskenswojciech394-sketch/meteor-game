@@ -194,66 +194,25 @@ dialog::backdrop { background: rgba(18, 14, 24, .5); }
 .close { position: absolute; top: 2px; right: 2px; width: 40px; height: 40px; display: grid; place-items: center; }
 .close canvas { width: 24px; height: 24px; }
 
-/* Conversation: a visual-novel scene. The dialog covers the screen; the
-   speaker's standing art is smooth HD art in its own layer over the pixel
-   canvas, and the text box docks along the bottom. */
+/* Conversation: docked above the thumbs like a classic text box */
 .talk {
-  --box: 150px; position: fixed; inset: 0; width: 100%; height: 100%;
-  background: none; cursor: pointer; overflow: hidden;
+  position: fixed; inset: auto 0 calc(var(--bottom) + var(--u)) 0; margin: 0 auto;
+  width: min(760px, calc(100vw - 2 * var(--left) - 6 * var(--u)));
+  min-height: 132px; padding: 14px 16px 10px 98px;
 }
-.talk::backdrop { background: linear-gradient(rgba(18, 14, 24, .08), rgba(18, 14, 24, .5) 85%); }
-.talk[open]::backdrop { animation: dim .3s ease-out both; }
-@keyframes dim { from { opacity: 0; } }
-.cast { position: absolute; inset: 0; pointer-events: none; }
-.figure {
-  --h: min(86vh, 900px, 150vw); position: absolute; bottom: 0; height: var(--h); aspect-ratio: 2 / 3;
-  left: clamp(0px, 24vw - var(--h) / 3, 50vw - var(--h) / 3);
-  filter: drop-shadow(0 6px 18px rgba(18, 14, 24, .45));
-}
-.figure[data-side="right"] { left: auto; right: clamp(0px, 24vw - var(--h) / 3, 50vw - var(--h) / 3); }
-.figure.entering { animation: enter .34s cubic-bezier(.2, .8, .3, 1) both; }
-.figure[data-side="right"].entering { --from: 36px; }
-@keyframes enter { from { opacity: 0; translate: var(--from, -36px) 0; } }
-.pose { position: absolute; inset: 0; transform-origin: 50% 100%; animation: breathe 4.4s ease-in-out infinite; }
-.pose.hop { animation: breathe 4.4s ease-in-out infinite, hop .3s cubic-bezier(.3, .7, .4, 1); }
-@keyframes breathe { 50% { scale: 1.006 1.012; } }
-@keyframes hop { 40% { translate: 0 -10px; } }
-.face {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%;
-  image-rendering: auto; -webkit-user-drag: none;
-}
-.face.fading { animation: fade .16s linear both; }
-@keyframes fade { from { opacity: 0; } }
-
-.textbox {
-  position: absolute; left: 0; right: 0; bottom: calc(var(--bottom) + var(--u)); margin: 0 auto;
-  width: min(880px, calc(100vw - 2 * max(var(--left), var(--right)) - 6 * var(--u)));
-  min-height: var(--box); padding: 18px 22px 8px;
-  --face: rgba(36, 29, 46, .9); --edge: #120e18; --lip: rgba(18, 14, 24, .7); --shine: rgba(107, 95, 115, .55);
-  color: var(--white); cursor: pointer;
+.talk::backdrop { background: linear-gradient(transparent 45%, rgba(18, 14, 24, .4)); }
+.portrait {
+  position: absolute; left: 12px; top: 14px; width: 72px; height: 72px;
+  box-shadow: 0 0 0 var(--u) var(--ink);
 }
 .nameplate {
-  --name: var(--rust); position: absolute; left: 12px; top: -27px; padding: 3px 14px; font-size: 24px; line-height: 24px;
-  color: var(--white); background: var(--name);
-  box-shadow: 0 calc(-1 * var(--u)) 0 var(--edge), var(--u) 0 0 var(--edge), calc(-1 * var(--u)) 0 0 var(--edge),
-    inset 0 calc(-1 * var(--u)) 0 rgba(0, 0, 0, .22);
+  position: absolute; left: 6px; top: -27px; padding: 3px 10px; font-size: 12px;
+  color: var(--white); background: var(--rust); box-shadow: 0 calc(-1 * var(--u)) 0 var(--ink), var(--u) 0 0 var(--ink), calc(-1 * var(--u)) 0 0 var(--ink);
 }
-.line { min-height: 72px; padding-right: 30px; font-size: 24px; line-height: 36px; text-shadow: 0 2px #120e18; }
-.talk-foot { display: flex; justify-content: flex-end; align-items: center; gap: 12px; color: var(--paper3); }
-.next {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; min-width: 72px; justify-content: flex-end;
-  padding: 0 4px 0 8px; color: var(--paper);
-}
-.next::after {
-  content: ""; width: 12px; height: 9px; background: var(--gold);
-  clip-path: polygon(0 0, 100% 0, 100% 34%, 83% 34%, 83% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 17% 67%, 17% 34%, 0 34%);
-  animation: nudge .9s steps(2) infinite;
-}
-@keyframes nudge { 50% { translate: 0 3px; } }
-.talk[data-typing] .next { color: var(--ink3); }
-.talk[data-typing] .next::after { background: var(--ink3); animation: none; }
-.textbox .close { top: 4px; right: 4px; }
-.talk.solo::backdrop { background: linear-gradient(transparent 45%, rgba(18, 14, 24, .4)); }
+.line { min-height: 72px; padding-right: 30px; font-size: 24px; line-height: 36px; user-select: text; -webkit-user-select: text; }
+.talk-foot { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 4px; color: var(--ink3); }
+.talk-foot .px-button { min-height: 36px; min-width: 96px; }
+.talk[data-typing] #next { --face: var(--paper2); --lip: var(--paper3); --shine: var(--paper); color: var(--ink2); }
 
 /* Shelf tidying */
 .tidy, .menu { position: fixed; inset: 0; margin: auto; height: fit-content; }
@@ -316,11 +275,9 @@ dialog::backdrop { background: rgba(18, 14, 24, .5); }
   .action { bottom: calc(var(--bottom) + 6px); right: calc(var(--right) + 22px); gap: 6px; }
   .a-face { width: 72px; height: 72px; }
   .hint { display: none; }
-  .textbox { --box: 0px; padding: 12px 16px 2px; width: min(640px, calc(100vw - 2 * max(var(--left), var(--right)) - 6 * var(--u))); }
-  .figure { --h: 100vh; left: max(var(--left), 4vw); }
-  .figure[data-side="right"] { right: max(var(--right), 4vw); }
-  .line { min-height: 48px; font-size: 18px; line-height: 27px; }
-  .nameplate { font-size: 18px; line-height: 18px; top: -24px; }
+  .talk { min-height: 0; padding: 10px 14px 6px 82px; width: min(640px, calc(100vw - 2 * var(--left) - 6 * var(--u))); }
+  .portrait { width: 48px; height: 48px; top: 10px; }
+  .line { min-height: 48px; line-height: 30px; }
   .tidy { padding: 8px 14px; } .tidy-hint { margin: 4px 0 6px; }
   .tier { height: 60px; } .good { height: 48px; }
   .stand { --g: 4px; }
@@ -331,7 +288,8 @@ dialog::backdrop { background: rgba(18, 14, 24, .5); }
 }
 /* Narrow portrait phones */
 @media (max-width: 420px) {
-  .textbox { padding: 16px 14px 6px; }
+  .talk { padding-left: 82px; }
+  .portrait { width: 48px; height: 48px; top: 18px; }
   .line { font-size: 18px; line-height: 27px; }
 }
 /* Large screens: double the HUD text. */

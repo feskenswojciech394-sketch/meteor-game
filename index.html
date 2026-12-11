@@ -76,14 +76,12 @@
     </div>
   </main>
 
-  <dialog class="talk" id="conversation" aria-labelledby="speaker" aria-describedby="line">
-    <div class="cast" id="cast" aria-hidden="true"></div>
-    <div class="textbox px">
-      <h2 class="nameplate" id="speaker"></h2>
-      <button class="close" id="close-talk" aria-label="结束交谈" type="button"><canvas data-icon="close" aria-hidden="true"></canvas></button>
-      <p class="line" id="line" aria-live="polite"></p>
-      <div class="talk-foot"><span id="line-count"></span><button class="next" id="next" type="button">继续</button></div>
-    </div>
+  <dialog class="talk px" id="conversation" aria-labelledby="speaker" aria-describedby="line">
+    <canvas class="portrait" id="portrait" width="24" height="24" aria-hidden="true"></canvas>
+    <h2 class="nameplate" id="speaker"></h2>
+    <button class="close" id="close-talk" aria-label="结束交谈" type="button"><canvas data-icon="close" aria-hidden="true"></canvas></button>
+    <p class="line" id="line" aria-live="polite"></p>
+    <div class="talk-foot"><span id="line-count"></span><button class="px-button primary" id="next" type="button">继续</button></div>
   </dialog>
 
   <dialog class="tidy px" id="tidy" aria-labelledby="tidy-title" aria-describedby="tidy-hint">

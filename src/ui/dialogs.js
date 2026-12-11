@@ -1,47 +1,34 @@
+import { drawPortrait } from '../art/actors.js';
 import { goodsIcon } from '../art/scenery.js';
-import { PortraitStage } from './novel.js';
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const CHAR_MS = 34;
 const PAUSE_MS = {'，': 120, '、': 120, '。': 220, '！': 220, '？': 220, '…': 160, '—': 90};
 
-// Visual-novel conversation: the speaker's standing art fills the screen
-// behind a text box docked at the bottom. Lines type out; a tap while typing
-// shows the rest at once, and a tap anywhere else moves on through onAdvance.
+// The bottom text box. Lines type out; a tap while typing shows the rest at once.
 // The dialog carries [data-typing] until the whole line is shown.
 export class ConversationBox {
-  constructor(onAdvance) {
+  constructor() {
     this.dialog = document.getElementById('conversation');
     this.line = document.getElementById('line');
     this.next = document.getElementById('next');
-    this.stage = new PortraitStage(document.getElementById('cast'));
+    this.portrait = document.getElementById('portrait');
     this.timer = null;
     this.full = '';
-    this.dialog.addEventListener('close', () => {
-      this.stopTyping();
-      this.stage.clear();
-    });
-    this.dialog.addEventListener('click', event => {
-      if (!event.target.closest('button')) onAdvance();
-    });
+    this.dialog.addEventListener('close', () => this.stopTyping());
   }
 
   get open() { return this.dialog.open; }
   get typing() { return this.timer !== null; }
 
-  start(speaker) {
-    const entry = this.stage.enter(speaker);
-    const plate = document.getElementById('speaker');
-    plate.textContent = speaker.name;
-    plate.style.setProperty('--name', entry?.color ?? '');
-    this.dialog.classList.toggle('solo', !entry);
+  start(name, role) {
+    document.getElementById('speaker').textContent = name;
+    drawPortrait(this.portrait, role);
     this.dialog.showModal();
     this.next.focus({preventScroll: true});
   }
 
-  show(line) {
-    const {text, number, total, last} = line;
-    this.stage.show(line);
+  show({text, number, total, last}) {
     document.getElementById('line-count').textContent = number + ' / ' + total;
     this.next.textContent = last ? '结束' : '继续';
     this.full = text;

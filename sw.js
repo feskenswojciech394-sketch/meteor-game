@@ -3,17 +3,16 @@ const PREFIX = 'meteor-town:' + self.registration.scope + ':';
 const CACHE = PREFIX + BUILD;
 const ENTRY = new URL('./index.html', self.registration.scope).href;
 const PLAYER = './assets/player.json';
-const CAST = './assets/portraits/portraits.json';
 const CORE = [
   './src/core/dialogue-state.mjs', './src/core/world-rules.mjs',
   './src/core/world-loader.mjs', './src/core/scenery-data.mjs', './src/core/prologue.mjs',
   './index.html', './manifest.json', './src/style.css', './src/main.js',
-  './src/controls.js', './src/ui/input.js', './src/ui/hud.js', './src/ui/dialogs.js', './src/ui/novel.js', './src/ui/skin.js',
+  './src/controls.js', './src/ui/input.js', './src/ui/hud.js', './src/ui/dialogs.js', './src/ui/skin.js',
   './src/scenes/TownScene.js', './src/scenes/scenery-cache.js', './src/scenes/lighting.js', './src/scenes/meteor.js',
   './src/art/palette.js', './src/art/pixel.js', './src/art/raster.js', './src/art/figure.js', './src/art/foliage.js', './src/art/terrain.js', './src/art/scenery.js', './src/art/actors.js',
   './src/art/icons.js', './src/art/sky.js',
   './assets/vendor/phaser-arcade-physics-3.90.0.min.js', './assets/fonts/town-pixel.woff2',
-  './assets/icons/meteor-192.png', './assets/icons/meteor-512.png', './assets/world.json', PLAYER, CAST
+  './assets/icons/meteor-192.png', './assets/icons/meteor-512.png', './assets/world.json', PLAYER
 ];
 
 self.addEventListener('install', event => {
@@ -25,11 +24,6 @@ self.addEventListener('install', event => {
     const player = await (await cache.match(fresh(PLAYER))).json();
     const assets = new Set([registry.dialogues, ...Object.values(registry.maps)]);
     if (player.image) assets.add(player.image);
-    // Portrait files are named relative to their manifest.
-    const cast = await (await cache.match(fresh(CAST))).json();
-    for (const person of Object.values(cast)) {
-      for (const path of Object.values(person.expressions ?? {})) assets.add(new URL(path, new URL(CAST, self.registration.scope)).href);
-    }
     await cache.addAll(Array.from(assets, fresh));
   })());
 });
