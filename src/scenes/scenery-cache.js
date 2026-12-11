@@ -1,7 +1,7 @@
-import { ART_SCALE, surface } from '../art/illustration.js';
+import { canvas } from '../art/pixel.js';
 
-// Outside the player's row all props can share one draw. In the player's row
-// Phaser draws them separately, preserving every individual occlusion.
+// Props outside the player's row share one draw per row. In the player's row
+// Phaser draws them separately, so every occlusion with the player stays correct.
 export function cacheScenery(scene, images, rowHeight) {
   const rows = new Map();
   for (const image of images) {
@@ -18,17 +18,16 @@ export function cacheScenery(scene, images, rowHeight) {
     const top = Math.floor(Math.min(...bounds.map(b => b.top)));
     const width = Math.ceil(Math.max(...bounds.map(b => b.right))) - left;
     const height = Math.ceil(Math.max(...bounds.map(b => b.bottom))) - top;
-    // Fall back to separate draws if a custom map would exceed the texture budget.
-    if (width * ART_SCALE > 4096 || height * ART_SCALE > 4096) continue;
-    const ctx = surface(width, height);
+    if (width > 4096 || height > 4096) continue;
+    const ctx = canvas(width, height);
     for (const image of members.sort((a, b) => a.depth - b.depth)) {
       const rect = image.getBounds();
-      ctx.drawImage(image.texture.getSourceImage(), rect.x - left, rect.y - top, rect.width, rect.height);
+      ctx.drawImage(image.texture.getSourceImage(), Math.round(rect.x - left), Math.round(rect.y - top));
       image.setVisible(false);
     }
     const key = 'scenery-row-' + index;
     scene.textures.addCanvas(key, ctx.canvas);
-    const sheet = scene.add.image(left, top, key).setOrigin(0).setScale(1 / ART_SCALE).setDepth(index * rowHeight);
+    const sheet = scene.add.image(left, top, key).setOrigin(0).setDepth(index * rowHeight);
     cached.set(index, {sheet, members});
   }
 

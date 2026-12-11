@@ -1,5 +1,4 @@
-import { drawIcons } from './art/icons.js';
-import { drawPortrait, loadPlayerArt } from './art/actors.js';
+import { loadPlayerArt } from './art/actors.js';
 import { GameUI } from './controls.js';
 import { readJSON, resolveMapFiles, validateMapDialogues } from './core/world-loader.mjs';
 import { applyPrologueAction, createPrologue, loadPrologue, savePrologue } from './core/prologue.mjs';
@@ -20,9 +19,11 @@ function openProgress() {
     storage = null;
   }
   storage ??= memoryStorage();
-  let state;
+  let state, resumed = false;
   try {
-    state = loadPrologue(storage) ?? createPrologue();
+    const saved = loadPrologue(storage);
+    resumed = Boolean(saved);
+    state = saved ?? createPrologue();
   } catch (error) {
     console.warn('序章存档无法读取', error);
     notice = '存档无法读取，已从上午重新开始';
@@ -30,7 +31,17 @@ function openProgress() {
   }
   return {
     notice,
+    resumed,
     get state() { return state; },
+    // Starting over stores a fresh prologue through the same backend call.
+    restart() {
+      try {
+        savePrologue(storage, createPrologue());
+      } catch (error) {
+        console.warn('序章存档写入失败', error);
+      }
+      location.reload();
+    },
     dispatch(action) {
       const result = applyPrologueAction(state, action);
       if (result.state !== state) {
@@ -73,9 +84,9 @@ function bindFullscreen() {
 }
 
 async function enterTown() {
-  drawIcons();
-  drawPortrait(document.getElementById('portrait'));
   bindFullscreen();
+  // The shop sign is painted with the pixel font, so it must be ready before the scene.
+  const font = document.fonts?.load('12px "Town Pixel"', '杂货店').catch(() => null);
   // The module and classic Phaser script can finish downloading in either order.
   if (document.readyState !== 'complete' && !window.Phaser) {
     await new Promise(resolve => window.addEventListener('load',resolve,{once:true}));
@@ -87,12 +98,15 @@ async function enterTown() {
     readJSON('./assets/player.json').then(loadPlayerArt), import('./scenes/TownScene.js')
   ]);
   validateMapDialogues(map, dialogues);
-  const ui = new GameUI(map,dialogues,openProgress());
+  await font;
+  const progress = openProgress();
+  const ui = new GameUI(map, dialogues, progress, {onRestart: () => progress.restart()});
   const host = document.getElementById('game');
   const canvasSize = () => {
     const {width, height} = host.getBoundingClientRect();
-    // Keep retina detail while leaving time to draw the next frame on mobile.
-    const density = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(1_500_000 / Math.max(1, width * height)));
+    // Keep retina detail while leaving time to draw the next frame on mobile. A whole-number
+    // density lets the browser scale the canvas without blurring the art pixels.
+    const density = Math.max(1, Math.floor(Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(1_500_000 / Math.max(1, width * height)))));
     return {
       width: Math.max(1, Math.round(width * density)),
       height: Math.max(1, Math.round(height * density))
@@ -102,9 +116,9 @@ async function enterTown() {
     type: Phaser.CANVAS,
     parent: host,
     banner: false,
-    backgroundColor: '#a7c695',
-    antialias: true,
-    pixelArt: false,
+    backgroundColor: '#2b2535',
+    antialias: false,
+    pixelArt: true,
     roundPixels: false,
     fps: { smoothStep: false },
     audio: { noAudio:true },

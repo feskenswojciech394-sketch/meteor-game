@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const SAVE = 'meteor-game:prologue';
 
 // The shelf stands in front of a shop prop. The player spawns beside it.
-async function enterShopFixture(page, url) {
+async function enterShopFixture(page, url, start) {
   const map = {
     name:'测试商店', chapter:'测试', day:'坠落当天', time:'上午', tileSize:16, seed:1,
     tiles:Array.from({length:18},() => '.'.repeat(32)),
@@ -20,7 +20,7 @@ async function enterShopFixture(page, url) {
     await page.route(new URL(path,url).href, route => route.fulfill({json}));
   }
   await page.goto(url);
-  await page.waitForSelector('#loading', {state:'hidden', timeout:20000});
+  await start(page);
 }
 
 const saved = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), SAVE);
@@ -32,13 +32,13 @@ async function insideViewport(page, selector) {
     selector + ' outside ' + width + 'x' + height);
 }
 
-async function checkPrologue(browser, url) {
+async function checkPrologue(browser, url, start) {
   const context = await browser.newContext({viewport:{width:390,height:844}, isMobile:true, hasTouch:true, serviceWorkers:'block'});
   const errors = [];
   try {
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
-    await enterShopFixture(page, url);
+    await enterShopFixture(page, url, start);
     assert.equal(await page.locator('#time-label').textContent(), '上午');
     assert(await page.locator('#advance').isHidden(), 'morning can be skipped before the shelf');
 
@@ -77,6 +77,8 @@ async function checkPrologue(browser, url) {
 
     await page.reload();
     await page.waitForSelector('#loading', {state:'hidden'});
+    assert.equal(await page.locator('#start').textContent(), '继续');
+    await start(page);
     await page.waitForTimeout(1200);
     assert(await page.locator('#cinema').isHidden(), 'meteor replayed after reload');
     assert.equal(await page.locator('#time-label').textContent(), '傍晚');
