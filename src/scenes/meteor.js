@@ -1,4 +1,5 @@
 import { alertBubble } from '../art/actors.js';
+import { RES } from '../art/pixel.js';
 import { meteorHead } from '../art/sky.js';
 import { HORIZON_Y, IMPACT_X, LIGHT_DEPTH } from './lighting.js';
 
@@ -91,7 +92,7 @@ export class MeteorCutscene {
     this.lighting.flare();
     for (const [x, y] of state.people) {
       const alert = scene.add.image(x, y, 'alert').setOrigin(.5, 1).setDepth(LIGHT_DEPTH - 1).setScale(0);
-      scene.tweens.add({targets: alert, scale: 1, duration: 260, ease: 'Back.out', delay: 160});
+      scene.tweens.add({targets: alert, scale: 1 / RES, duration: 260, ease: 'Back.out', delay: 160});
       state.alerts.push(alert);
     }
   }

@@ -27,7 +27,7 @@ python3 -m http.server 8000
 | `src/controls.js`、`src/ui/` | `GameUI` 连接界面、场景和序章进度；`ui/` 下是移动输入（`input.js`）、状态栏与提示（`hud.js`）、对话框、货架面板和过场字幕（`dialogs.js`）、像素圆形控件（`skin.js`） |
 | `src/scenes/` | `TownScene.js` 负责场景、碰撞、镜头和交互距离；`lighting.js` 负责时段光照，`meteor.js` 负责坠落过场 |
 | `src/core/prologue.mjs` | 序章任务、时段、剧情事件与存档 |
-| `src/art/` | 按共享调色板（`palette.js`）逐像素绘制地面、建筑、树木、货架、角色、图标，以及时段光照和陨石效果（`sky.js`）。所有贴图 1 像素对应 1 个地图单位，镜头按整数倍放大 |
+| `src/art/` | 按共享调色板（`palette.js`）绘制地面、建筑、树木、货架、角色、图标，以及时段光照和陨石效果（`sky.js`）。场景贴图每个地图单位 2 个像素（`pixel.js` 的 `RES`），镜头按 2 的整数倍放大。角色（`figure.js`）和植物（`foliage.js`）用带光照的形状绘制（`raster.js`），其余物件先按 1 倍绘制再用 Scale2x 放大 |
 | `assets/player.json` | 主角图集、四向站立和行走帧、每个步态循环的距离 |
 | `assets/world.json`、`assets/maps/` | 地图索引与地图数据 |
 | `assets/dialogues/town.json` | 对话 ID 对应的逐句台词 |
@@ -48,7 +48,7 @@ python3 -m http.server 8000
 
 ### 更换主角动画
 
-`assets/player.json` 的 `image` 为 `null` 时使用内置像素角色（每格 16×24）。换素材时，将等格 PNG 图集放进 `assets/`，把 `image` 设为项目相对路径（例如 `./assets/actors/hero.png`），并填写每格的 `frameWidth` 和 `frameHeight`。`pixelsPerUnit` 指每个地图单位对应的图集像素数。内置图集为 1，两倍精度的素材可设为 2。角色脚底对齐每格下边缘中央。游戏和离线缓存都会读取这个路径。
+`assets/player.json` 的 `image` 为 `null` 时使用内置像素角色（每格 32×48）。换素材时，将等格 PNG 图集放进 `assets/`，把 `image` 设为项目相对路径（例如 `./assets/actors/hero.png`），并填写每格的 `frameWidth` 和 `frameHeight`。`pixelsPerUnit` 指每个地图单位对应的图集像素数。内置图集为 2，与地图单位一比一的素材设为 1。角色脚底对齐每格下边缘中央。游戏和离线缓存都会读取这个路径。
 
 `directions` 为 `down`、`left`、`right`、`up` 分别指定站立帧 `idle` 和行走序列 `walk`。帧号从 0 开始，按从左到右、从上到下排列。比如 `"walk": [1, 0, 2, 0]` 会按四帧循环。各方向的帧数可以不同。`stridePixels` 表示播完一个循环要走过的地图像素数，轻推摇杆时步伐也会放慢。
 

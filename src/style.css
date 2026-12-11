@@ -276,7 +276,7 @@ dialog::backdrop { background: rgba(18, 14, 24, .5); }
   .a-face { width: 72px; height: 72px; }
   .hint { display: none; }
   .talk { min-height: 0; padding: 10px 14px 6px 82px; width: min(640px, calc(100vw - 2 * var(--left) - 6 * var(--u))); }
-  .portrait { width: 56px; height: 56px; top: 10px; }
+  .portrait { width: 48px; height: 48px; top: 10px; }
   .line { min-height: 48px; line-height: 30px; }
   .tidy { padding: 8px 14px; } .tidy-hint { margin: 4px 0 6px; }
   .tier { height: 60px; } .good { height: 48px; }
@@ -289,7 +289,7 @@ dialog::backdrop { background: rgba(18, 14, 24, .5); }
 /* Narrow portrait phones */
 @media (max-width: 420px) {
   .talk { padding-left: 82px; }
-  .portrait { width: 56px; height: 56px; }
+  .portrait { width: 48px; height: 48px; top: 18px; }
   .line { font-size: 18px; line-height: 27px; }
 }
 /* Large screens: double the HUD text. */

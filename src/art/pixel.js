@@ -1,6 +1,9 @@
 import { hex } from './palette.js';
 
-// Every texture is drawn at one canvas pixel per map unit and scaled by whole numbers.
+// Scene textures carry RES texels per map unit; the camera zooms by multiples of RES
+// so every texel covers the same whole number of screen pixels.
+export const RES = 2;
+
 export function canvas(width, height) {
   const element = document.createElement('canvas');
   element.width = width;
@@ -126,5 +129,27 @@ export function outline(source, color) {
     }
   }
   ctx.drawImage(source, 0, 0);
+  return ctx.canvas;
+}
+
+// Scale2x: doubles a one-unit sprite and rounds its diagonal steps, so simple
+// props sit at the scene's texel density without looking twice as coarse.
+export function upscale(source) {
+  const {width: w, height: h} = source;
+  const src = new Uint32Array(source.getContext('2d').getImageData(0, 0, w, h).data.buffer);
+  const out = new Uint32Array(w * h * 4);
+  const at = (x, y) => src[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const p = at(x, y), a = at(x, y - 1), b = at(x + 1, y), c = at(x - 1, y), d = at(x, y + 1);
+      const i = y * 2 * w * 2 + x * 2, row = w * 2;
+      out[i] = c === a && c !== d && a !== b ? a : p;
+      out[i + 1] = a === b && a !== c && b !== d ? b : p;
+      out[i + row] = d === c && d !== b && c !== a ? c : p;
+      out[i + row + 1] = b === d && b !== a && d !== c ? d : p;
+    }
+  }
+  const ctx = canvas(w * 2, h * 2);
+  ctx.putImageData(new ImageData(new Uint8ClampedArray(out.buffer), w * 2, h * 2), 0, 0);
   return ctx.canvas;
 }

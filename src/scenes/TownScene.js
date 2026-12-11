@@ -1,4 +1,5 @@
 import { keeperTexture, talkBubble, alertBubble } from '../art/actors.js';
+import { RES } from '../art/pixel.js';
 import { propTexture, scenery } from '../art/scenery.js';
 import { sparkle } from '../art/sky.js';
 import { terrainTexture, waterFrames } from '../art/terrain.js';
@@ -31,9 +32,10 @@ function facingDirection({x, y, analog}, previous) {
   return horizontal ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down');
 }
 
-// Sprites keep their art pixels on whole map units: the foot pixel is the origin.
+// Textures carry RES texels per map unit. The foot texel is the origin, so art
+// lines up with whole map units.
 function footOrigin(image) {
-  return image.setOrigin(Math.floor(image.width / 2) / image.width, 1);
+  return image.setOrigin(Math.floor(image.width / 2) / image.width, 1).setScale(1 / RES);
 }
 
 export class TownScene extends Phaser.Scene {
@@ -63,7 +65,7 @@ export class TownScene extends Phaser.Scene {
     for (const barrier of terrainBarriers(this.map)) this.addSolid(barrier);
     const standing = this.map.props.map(prop => this.addProp(prop, groundPaint)).filter(Boolean);
     this.textures.addCanvas('ground', ground);
-    this.add.image(0, 0, 'ground').setOrigin(0).setDepth(-100);
+    this.add.image(0, 0, 'ground').setOrigin(0).setScale(1 / RES).setDepth(-100);
     this.addWater(groundMap);
 
     this.addPlayer(spawn);
@@ -132,12 +134,11 @@ export class TownScene extends Phaser.Scene {
     const variant = kind === 'fence' ? count : Math.abs(x * 7 + y * 13) % (scenery[kind]?.variants ?? 1);
     const key = this.ensureTexture(kind + '-' + variant, () => propTexture(kind, variant));
     const source = this.textures.get(key).getSourceImage();
-    const left = Math.round(x) - Math.floor(source.width / 2), top = Math.round(y) - source.height;
     if (DECALS.has(kind)) {
-      groundPaint.drawImage(source, left, top);
+      groundPaint.drawImage(source, Math.round(x) * RES - Math.floor(source.width / 2), Math.round(y) * RES - source.height);
       return null;
     }
-    const barrier = propBarrier(kind, x, y, source.width);
+    const barrier = propBarrier(kind, x, y, source.width / RES);
     if (barrier) this.addSolid(barrier);
     return footOrigin(this.add.image(Math.round(x), Math.round(y), key)).setDepth(y);
   }
@@ -147,7 +148,7 @@ export class TownScene extends Phaser.Scene {
     const frames = waterFrames(groundMap, this.map.seed ?? 1);
     this.water = frames.map((frame, i) => {
       this.textures.addCanvas('water-' + i, frame);
-      return this.add.image(0, 0, 'water-' + i).setOrigin(0).setDepth(-99).setVisible(i === 0);
+      return this.add.image(0, 0, 'water-' + i).setOrigin(0).setScale(1 / RES).setDepth(-99).setVisible(i === 0);
     });
   }
 
@@ -169,9 +170,9 @@ export class TownScene extends Phaser.Scene {
     if (this.viewWidth === camera.width && this.viewHeight === camera.height) return;
     this.viewWidth = camera.width;
     this.viewHeight = camera.height;
-    // Whole-number zoom keeps every art pixel the same size on screen.
+    // Zoom by multiples of RES, so each texel covers the same whole number of canvas pixels.
     const cover = Math.max(camera.width / this.worldWidth, camera.height / this.worldHeight);
-    const zoom = Math.max(1, Math.ceil(cover - .02));
+    const zoom = RES * Math.max(1, Math.ceil(cover / RES - .01));
     camera.setZoom(zoom);
     this.lookAhead = Phaser.Math.Clamp(235 - camera.height / zoom, 22, 42);
     this.getFollowTarget(this.scroll);
@@ -285,8 +286,8 @@ export class TownScene extends Phaser.Scene {
     const water = Math.floor(time / WATER_FRAME_MS) % this.water.length;
     this.water.forEach((layer, i) => layer.setVisible(i === water));
     const bob = Math.floor(time / 420) % 2;
-    for (const bubble of this.npcBubbles) bubble.y = bubble.baseY - bob;
-    if (this.shelf) this.shelf.marker.y = this.shelf.marker.baseY - (Math.floor(time / 380) % 2);
+    for (const bubble of this.npcBubbles) bubble.y = bubble.baseY - bob / RES;
+    if (this.shelf) this.shelf.marker.y = this.shelf.marker.baseY - (Math.floor(time / 380) % 2) / RES;
   }
 
   update(time, delta) {

@@ -1,110 +1,12 @@
 import { C } from './palette.js';
-import { blob, canvas, dot, hash, hline, outline, rect, stamp, vline } from './pixel.js';
+import { RES, blob, canvas, dot, hline, rect, stamp, upscale, vline } from './pixel.js';
+import * as foliage from './foliage.js';
 
-// Pixel props, drawn at one pixel per map unit with their feet at the bottom centre.
+// Props with their feet at the bottom centre.
 // Collision boxes live in core/scenery-data.mjs; each sprite is sized to sit on its box.
 
 function shadow(ctx, cx, y, rx, ry = 1.6) {
   blob(ctx, cx, y, rx, ry, 'rgba(31,46,40,.32)');
-}
-
-function lit(x, y, cx, cy, r) {
-  // Upper-left light: returns -1 (shadow) .. 1 (highlight) across a round mass.
-  return ((cx - x) * .7 + (cy - y)) / r;
-}
-
-function pine(ctx, variant) {
-  const width = 26, height = 42, cx = 13;
-  const tone = [[C.g1, C.g2, C.g3], [C.g0, C.g1, C.g2], [C.g1, C.g2, C.gm]][variant];
-  shadow(ctx, cx, height - 2, 9, 2);
-  rect(ctx, cx - 2, height - 9, 4, 8, C.w1);
-  rect(ctx, cx - 2, height - 9, 1, 8, C.w2);
-  const body = canvas(width, height);
-  const tiers = [[3, 15, 6], [9, 23, 9], [15, 31, 11], [21, 36, 12]];
-  for (const [top, bottom, half] of tiers) {
-    for (let y = top; y <= bottom; y++) {
-      const spread = half * (y - top + 2) / (bottom - top + 2);
-      for (let x = Math.round(cx - spread); x <= Math.round(cx + spread); x++) {
-        // Serrated lower edge on each tier.
-        if (y >= bottom - 1 && (x + y) % 3 === 0) continue;
-        const light = lit(x, y, cx - 1, top + 4, half + 4);
-        dot(body, x, y, light > .45 ? tone[2] : light < -.35 ? tone[0] : tone[1]);
-      }
-    }
-    for (let x = cx - half + 2; x < cx; x += 3) if (bottom - 3 > top) dot(body, x, bottom - 3, tone[2]);
-  }
-  ctx.drawImage(outline(body.canvas, C.g0), 0, 0);
-}
-
-function oak(ctx, variant) {
-  const width = 32, height = 38, cx = 16;
-  shadow(ctx, cx, height - 2, 11, 2.2);
-  rect(ctx, cx - 3, height - 12, 6, 11, C.w1);
-  rect(ctx, cx - 3, height - 12, 2, 11, C.w2);
-  rect(ctx, cx - 5, height - 3, 3, 2, C.w1);
-  rect(ctx, cx + 2, height - 3, 3, 2, C.w1);
-  const body = canvas(width, height);
-  const lobes = [[16, 13, 12, 10], [9, 17, 7, 7], [23, 17, 7, 7], [16, 20, 10, 6], [12, 8, 6, 5], [20, 8, 6, 5]];
-  for (const [bx, by, rx, ry] of lobes) {
-    for (let y = Math.floor(by - ry); y <= by + ry; y++) {
-      for (let x = Math.floor(bx - rx); x <= bx + rx; x++) {
-        const d = ((x - bx) / rx) ** 2 + ((y - by) / ry) ** 2;
-        if (d > 1) continue;
-        const light = lit(x, y, 13, 7, 14);
-        const color = light > .55 ? C.g4 : light > .05 ? C.g3 : light > -.5 ? C.g2 : C.g1;
-        dot(body, x, y, color);
-      }
-    }
-  }
-  // Leaf clumps: short dark arcs give the canopy texture.
-  for (let i = 0; i < 18; i++) {
-    const x = 5 + Math.floor(hash(i, variant, 7) * 22), y = 4 + Math.floor(hash(i, variant, 9) * 20);
-    hline(body, x, x + 1, y, lit(x, y, 13, 7, 14) > .3 ? C.g3 : C.g1);
-  }
-  if (variant !== 2) {
-    const petal = variant === 0 ? [C.p2, C.white] : [C.r2, C.r3];
-    for (let i = 0; i < 9; i++) {
-      const x = 6 + Math.floor(hash(i, variant, 3) * 20), y = 5 + Math.floor(hash(i, variant, 5) * 16);
-      dot(body, x, y, petal[0]);
-      dot(body, x, y - 1, petal[1]);
-    }
-  }
-  ctx.drawImage(outline(body.canvas, C.g0), 0, 0);
-}
-
-function bush(ctx, variant) {
-  shadow(ctx, 12, 12.5, 10, 1.6);
-  const body = canvas(24, 14);
-  for (const [bx, by, rx, ry] of [[8, 8, 7, 5], [16, 8, 7, 5], [12, 6, 6, 4.5]]) {
-    for (let y = 0; y < 14; y++) for (let x = 0; x < 24; x++) {
-      if (((x - bx) / rx) ** 2 + ((y - by) / ry) ** 2 > 1) continue;
-      const light = lit(x, y, 10, 3, 9);
-      dot(body, x, y, light > .5 ? C.g4 : light > -.2 ? C.g3 : C.g2);
-    }
-  }
-  const berry = [C.r2, C.white, C.y1][variant];
-  for (const [x, y] of [[6, 6], [12, 4], [17, 7], [9, 9]]) {
-    dot(body, x, y, berry);
-    if (variant === 0) dot(body, x, y + 1, C.r1);
-  }
-  ctx.drawImage(outline(body.canvas, C.g1), 0, 0);
-}
-
-const STONE = {o: C.s0, a: C.s4, b: C.s3, c: C.s2, d: C.s1, m: C.g4};
-function stones(ctx, variant) {
-  shadow(ctx, 9, 10.5, 8, 1.4);
-  stamp(ctx, [
-    '....ooooo.........',
-    '...oaabbbo........',
-    '..oaabbbccoooo....',
-    '..obbbbcccoaabo...',
-    '.obbbbccccobbbco..',
-    '.obbbcccdddbcccdo.',
-    '.ocbcccdddoccddo..',
-    '..oddddddo.oddo...',
-    '...oooooo...oo....'
-  ], STONE, 0, 2);
-  if (variant > 0) { dot(ctx, 4 + variant, 9, C.g4); dot(ctx, 5 + variant, 10, C.g3); }
 }
 
 const WOOD = {o: C.ink, a: C.w4, b: C.w3, c: C.w2, d: C.w1, e: C.w0, r: C.r2, R: C.r1, y: C.y1, Y: C.y0, g: C.g3};
@@ -219,26 +121,6 @@ function garden(ctx) {
     }
   }
   hline(ctx, 1, 48, 3, C.w3);
-}
-
-function flowers(ctx, variant) {
-  const petals = [[C.white, C.y2], [C.p1, C.p2], [C.y1, C.y2]][variant];
-  for (const [x, y] of [[3, 7], [7, 4], [11, 8], [15, 5], [18, 9], [6, 10], [13, 11]]) {
-    vline(ctx, x, y + 1, y + 3, C.g2);
-    dot(ctx, x + 1, y + 2, C.g3);
-    dot(ctx, x - 1, y, petals[0]); dot(ctx, x + 1, y, petals[0]);
-    dot(ctx, x, y - 1, petals[0]); dot(ctx, x, y + 1, petals[0]);
-    dot(ctx, x, y, petals[1]);
-  }
-}
-
-function reeds(ctx) {
-  for (const [x, top] of [[2, 4], [5, 1], [8, 3], [11, 2], [13, 5]]) {
-    vline(ctx, x, top + 3, 12, C.g2);
-    rect(ctx, x, top, 1, 3, C.w1);
-    dot(ctx, x, top, C.w2);
-  }
-  for (const [x, y, dx] of [[3, 9, -1], [7, 8, 1], [12, 9, 1]]) { dot(ctx, x + dx, y, C.g4); dot(ctx, x + dx * 2, y - 1, C.g3); }
 }
 
 // The general store. Feet at (64, 104); the collision box spans x 10..122, rows 55..100.
@@ -414,28 +296,40 @@ export function goodsIcon(kind, tipped = false) {
   return ctx.canvas;
 }
 
+// Plants are painted natively at RES texels per unit; the rest are drawn at one
+// texel per unit and doubled with Scale2x. `size` is in map units.
 export const scenery = {
-  pine: {size: [26, 42], draw: pine, variants: 3},
-  oak: {size: [32, 38], draw: oak, variants: 3},
-  shop: {size: [128, 104], draw: ctx => shop(ctx, shopLabel())},
+  pine: {size: [26, 42], paint: foliage.pine, variants: 3},
+  oak: {size: [32, 38], paint: foliage.oak, variants: 3},
+  bush: {size: [24, 14], paint: foliage.bush, variants: 3},
+  stones: {size: [18, 12], paint: foliage.stones, variants: 3},
+  flowers: {size: [20, 13], paint: foliage.flowers, variants: 3},
+  reeds: {size: [15, 13], paint: foliage.reeds},
+  shop: {size: [128, 104], draw: ctx => shop(ctx, null), after: shopSign},
   fence: {size: [0, 15], draw: fence},
   garden: {size: [50, 24], draw: garden},
   crate: {size: [16, 16], draw: crate, variants: 2},
   barrel: {size: [14, 16], draw: barrel},
   board: {size: [24, 24], draw: notice},
   sign: {size: [16, 16], draw: signpost},
-  stones: {size: [18, 12], draw: stones, variants: 3},
-  bush: {size: [24, 14], draw: bush, variants: 3},
-  reeds: {size: [15, 13], draw: reeds},
-  flowers: {size: [20, 13], draw: flowers, variants: 3},
   shelf: {size: [24, 18], draw: shelf}
 };
 
+// Returns a canvas at RES texels per map unit.
 export function propTexture(kind, variant = 0) {
-  const {size, draw, variants = 1} = scenery[kind];
-  const width = kind === 'fence' ? variant * 12 + 4 : size[0];
-  const ctx = canvas(width, size[1]);
-  draw(ctx, kind === 'fence' || kind === 'shelf' ? variant : variant % variants);
-  return ctx.canvas;
+  const {size, draw, paint, after, variants = 1} = scenery[kind];
+  const pick = kind === 'fence' || kind === 'shelf' ? variant : variant % variants;
+  if (paint) return paint(pick);
+  const ctx = canvas(kind === 'fence' ? variant * 12 + 4 : size[0], size[1]);
+  draw(ctx, pick);
+  const texture = RES === 2 ? upscale(ctx.canvas) : ctx.canvas;
+  after?.(texture.getContext('2d'));
+  return texture;
 }
 
+// Lettering is doubled without Scale2x, which would bend the glyph strokes.
+function shopSign(ctx) {
+  const label = shopLabel();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(label, (64 - Math.floor(label.width / 2)) * RES, 49 * RES, label.width * RES, label.height * RES);
+}

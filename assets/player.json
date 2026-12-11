@@ -1,8 +1,8 @@
 {
   "image": null,
-  "frameWidth": 16,
-  "frameHeight": 24,
-  "pixelsPerUnit": 1,
+  "frameWidth": 32,
+  "frameHeight": 48,
+  "pixelsPerUnit": 2,
   "stridePixels": 22,
   "directions": {
     "down":  {"idle": 0,  "walk": [1, 2, 3, 4]},
