@@ -12,7 +12,7 @@ Phaser 3 + 原生 JavaScript 写成的俯视角像素风游戏原型。场景取
 python3 -m http.server 8000
 ```
 
-打开后先在标题画面点「开始」（有存档时为「继续」）。电脑用方向键或 WASD 移动；手机在屏幕左下方任意位置按住拖动，摇杆会出现在手指下。走近店主后点右下角的圆形按钮或按 **E** 开始交谈，台词逐字出现，再点一次显示整句、继续下一句。**Esc** 收起对话或打开暂停菜单，菜单里可以从头开始序章（需要点两次确认）。旋转手机时角色会留在原地，镜头随屏幕宽高调整。
+打开后先在标题画面点「开始」（有存档时为「继续」）。电脑用方向键或 WASD 移动；手机在屏幕左下方任意位置按住拖动，摇杆会出现在手指下。走近店主后点右下角的圆形按钮或按 **E** 开始交谈，台词逐字出现，点屏幕任意位置先显示整句，再点继续下一句。**Esc** 收起对话或打开暂停菜单，菜单里可以从头开始序章（需要点两次确认）。旋转手机时角色会留在原地，镜头随屏幕宽高调整。
 
 和店主打过招呼后，走到店门口左侧的货架前点击「整理」按钮或按 **E**，把歪倒的货品逐个点回原位。完成整理后，左上角会出现「进入中午」，此后可以逐段推进到傍晚和夜晚。从下午进入傍晚时播放陨石坠落过场，点「跳过」或按 **Esc** 可跳过。进度存在浏览器里，重新打开会回到上次的时段，坠落过场不会重播。
 
@@ -24,13 +24,14 @@ python3 -m http.server 8000
 | --- | --- |
 | `index.html`、`src/style.css` | 游戏页面、对话框与横竖屏布局 |
 | `src/main.js` | 读入数据、加载像素字体、打开存档并启动 Phaser |
-| `src/controls.js`、`src/ui/` | `GameUI` 连接界面、场景和序章进度；`ui/` 下是移动输入（`input.js`）、状态栏与提示（`hud.js`）、对话框、货架面板和过场字幕（`dialogs.js`）、像素圆形控件（`skin.js`） |
+| `src/controls.js`、`src/ui/` | `GameUI` 连接界面、场景和序章进度；`ui/` 下是移动输入（`input.js`）、状态栏与提示（`hud.js`）、视觉小说式对话框、货架面板和过场字幕（`dialogs.js`）、对话立绘图层（`novel.js`）、像素圆形控件（`skin.js`） |
 | `src/scenes/` | `TownScene.js` 负责场景、碰撞、镜头和交互距离；`lighting.js` 负责时段光照，`meteor.js` 负责坠落过场 |
 | `src/core/prologue.mjs` | 序章任务、时段、剧情事件与存档 |
 | `src/art/` | 按共享调色板（`palette.js`）绘制地面、建筑、树木、货架、角色、图标，以及时段光照和陨石效果（`sky.js`）。场景贴图每个地图单位 2 个像素（`pixel.js` 的 `RES`），镜头按 2 的整数倍放大。角色（`figure.js`）和植物（`foliage.js`）用带光照的形状绘制（`raster.js`），其余物件先按 1 倍绘制再用 Scale2x 放大 |
 | `assets/player.json` | 主角图集、四向站立和行走帧、每个步态循环的距离 |
 | `assets/world.json`、`assets/maps/` | 地图索引与地图数据 |
 | `assets/dialogues/town.json` | 对话 ID 对应的逐句台词 |
+| `assets/portraits/` | 对话立绘清单（`portraits.json`）和各角色的表情差分，规格见该目录的 README |
 | `assets/vendor/`、`assets/icons/` | Phaser 3.90.0 Arcade Physics 发行版及其 MIT 许可、PWA 图标 |
 | `assets/fonts/` | 像素中文字体 Town Pixel（Fusion Pixel 12px 的子集，含 GB2312 一级字）与 OFL 许可 |
 | `manifest.json`、`sw.js` | 安装信息与离线缓存 |
@@ -45,6 +46,7 @@ python3 -m http.server 8000
 - **画地形**　`tiles` 每行等宽，一格 16×16 像素。`.` 是草，`=` 是路，`#` 是可碰撞的石墙，`~` 是水。坐标从左上角向右、向下递增。`spawn`、NPC 的 `at` 和 `props` 都使用原始地图像素，以脚底为锚点。`props` 条目形如 `["oak", 80, 120]`。围栏多一个长度参数，例如 `["fence", 96, 80, 4]`。物件种类见 `src/art/scenery.js`，碰撞范围见 `src/core/scenery-data.mjs`。
 - **新增 NPC**　在地图的 `npcs` 数组中加入唯一 ID、显示名、可到达的坐标及对话 ID。例如 `{"id":"neighbor","name":"邻居","at":[285,150],"dialogue":"neighbor-hello"}`。当附近有多人时，「交谈」会选择视线可达且距离最近的一位。地图的 `objective.npc` 可指向其中一人，完整读完对白会切换为 `objective.done` 的文字。
 - **新增或修改对话**　在 `assets/dialogues/town.json` 里加上 `"neighbor-hello": ["早啊！", "今天的街上真安静。"]`。数组顺序就是播放顺序。修改此文件即可调整剧情。
+- **给 NPC 配立绘**　把各表情的图片放进 `assets/portraits/<NPC ID>/`，在 `assets/portraits/portraits.json` 里登记表情和默认表情。对话时立绘在像素场景之上单独显示，换表情时有轻微的弹跳。没有登记的 NPC 只显示文本框。
 
 ### 更换主角动画
 

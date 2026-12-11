@@ -34,7 +34,7 @@ export class GameUI {
     drawIcons();
     this.hud = new Hud();
     this.input = new MovementInput(() => this.blocked);
-    this.talk = new ConversationBox();
+    this.talk = new ConversationBox(() => this.advanceTalk());
     this.tidy = new TidyPanel(() => this.recordTidy(), () => this.afterTidy());
     this.cinema = new CinemaOverlay();
     this.pause = $('paused');
@@ -239,7 +239,7 @@ export class GameUI {
     if (this.blocked || !this.nearby || this.nearby.kind) return;
     this.input.reset();
     const line = this.dialogue.start(this.nearby);
-    this.talk.start(line.speaker.name, 'keeper');
+    this.talk.start(line.speaker);
     this.talk.show(line);
   }
 

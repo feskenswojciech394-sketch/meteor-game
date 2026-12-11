@@ -29,19 +29,6 @@ export function keeperTexture() {
   return withShadow(paintKeeper());
 }
 
-// Dialogue portraits crop the head and shoulders of the front-facing sprite.
-export function drawPortrait(target, role) {
-  target.width = target.height = 24;
-  const ctx = target.getContext('2d');
-  ctx.imageSmoothingEnabled = false;
-  const source = role === 'keeper' ? paintKeeper().toCanvas() : paintClerk('down', 0).toCanvas();
-  ctx.fillStyle = role === 'keeper' ? C.v1 : C.t2;
-  ctx.fillRect(0, 0, 24, 24);
-  ctx.fillStyle = role === 'keeper' ? '#8c78b0' : C.t3;
-  ctx.fillRect(0, 15, 24, 9);
-  ctx.drawImage(source, 4, 1, 24, 24, 0, 1, 24, 24);
-}
-
 export async function loadPlayerArt(config) {
   const {frameWidth, frameHeight, stridePixels, pixelsPerUnit = 1} = config;
   if (![frameWidth, frameHeight].every(n => Number.isInteger(n) && n > 0) ||
