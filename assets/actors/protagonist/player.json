@@ -1,0 +1,13 @@
+{
+  "image": "./assets/actors/protagonist/walk.png",
+  "frameWidth": 80,
+  "frameHeight": 104,
+  "pixelsPerUnit": 4,
+  "stridePixels": 20.8,
+  "directions": {
+    "down":  {"idle": 0,  "walk": [1, 2, 3, 4]},
+    "left":  {"idle": 5,  "walk": [6, 7, 8, 9]},
+    "right": {"idle": 10, "walk": [11, 12, 13, 14]},
+    "up":    {"idle": 15, "walk": [16, 17, 18, 19]}
+  }
+}
