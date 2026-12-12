@@ -1,6 +1,6 @@
 # METEOR · 坠星小镇
 
-Phaser 3 + 原生 JavaScript 写成的俯视角高清绘本风游戏原型。场景取自仓库的序章设定。陨石坠落当天的上午，杂货店店员沿主街去和店主打招呼。
+Phaser 3 + 原生 JavaScript 写成的俯视角像素风游戏原型。场景取自仓库的序章设定。陨石坠落当天的上午，杂货店店员沿主街去和店主打招呼。
 
 [手机试玩](https://feskenswojciech394-sketch.github.io/meteor-game/) · [查看部署记录](https://github.com/feskenswojciech394-sketch/meteor-game/actions/workflows/pages.yml)
 
@@ -12,7 +12,9 @@ Phaser 3 + 原生 JavaScript 写成的俯视角高清绘本风游戏原型。场
 python3 -m http.server 8000
 ```
 
-电脑用方向键移动，手机拖动左侧摇杆。走近店主后点击「交谈」或按 **E** 开始、逐句继续。**Esc** 收起对话或暂停游戏。旋转手机时角色会留在原地，镜头随屏幕宽高调整。
+打开后先在标题画面点「开始」（有存档时为「继续」）。电脑用方向键或 WASD 移动；手机在屏幕左下方任意位置按住拖动，摇杆会出现在手指下。走近店主后点右下角的圆形按钮或按 **E** 开始交谈，台词逐字出现，再点一次显示整句、继续下一句。**Esc** 收起对话或打开暂停菜单，菜单里可以从头开始序章（需要点两次确认）。旋转手机时角色会留在原地，镜头随屏幕宽高调整。
+
+和店主打过招呼后，走到店门口左侧的货架前点击「整理」按钮或按 **E**，把歪倒的货品逐个点回原位。完成整理后，左上角会出现「进入中午」，此后可以逐段推进到傍晚和夜晚。从下午进入傍晚时播放陨石坠落过场，点「跳过」或按 **Esc** 可跳过。进度存在浏览器里，重新打开会回到上次的时段，坠落过场不会重播。
 
 首次联网打开并缓存完成后可以离线重开。Android Chrome 在浏览器菜单中选择「安装应用」或「添加到主屏幕」。iOS Safari 使用「分享 → 添加到主屏幕」。安装与离线缓存需要 HTTPS 或本机 localhost。
 
@@ -21,17 +23,19 @@ python3 -m http.server 8000
 | 路径 | 用途 |
 | --- | --- |
 | `index.html`、`src/style.css` | 游戏页面、对话框与横竖屏布局 |
-| `src/main.js`、`src/controls.js` | 读入数据、启动 Phaser、处理键盘和摇杆 |
-| `src/scenes/TownScene.js` | 场景、碰撞、镜头和交谈距离 |
+| `src/main.js` | 读入数据、加载像素字体、打开存档并启动 Phaser |
+| `src/controls.js`、`src/ui/` | `GameUI` 连接界面、场景和序章进度；`ui/` 下是移动输入（`input.js`）、状态栏与提示（`hud.js`）、对话框、货架面板和过场字幕（`dialogs.js`）、像素圆形控件（`skin.js`） |
+| `src/scenes/` | `TownScene.js` 负责场景、碰撞、镜头和交互距离；`lighting.js` 负责时段光照，`meteor.js` 负责坠落过场 |
 | `src/core/prologue.mjs` | 序章任务、时段、剧情事件与存档 |
-| `src/art/` | 用 Canvas 曲线、笔触和渐变绘制地面、建筑、树木、角色与图标 |
-| `assets/player.json` | 主角图集、四向站立和行走帧、每个步态循环的距离 |
+| `src/art/` | 按共享调色板（`palette.js`）绘制地面、建筑、树木、货架、角色、图标，以及时段光照和陨石效果（`sky.js`）。场景贴图每个地图单位 2 个像素（`pixel.js` 的 `RES`），镜头按 2 的整数倍放大。角色（`figure.js`）和植物（`foliage.js`）用带光照的形状绘制（`raster.js`），其余物件先按 1 倍绘制再用 Scale2x 放大 |
+| `assets/player.json`、`assets/actors/` | 主角图集、四向站立和行走帧、每个步态循环的距离；`actors/protagonist/`、`actors/shopkeeper/` 是主角和店主的行走图集、对话立绘和头像 |
 | `assets/world.json`、`assets/maps/` | 地图索引与地图数据 |
 | `assets/dialogues/town.json` | 对话 ID 对应的逐句台词 |
 | `assets/vendor/`、`assets/icons/` | Phaser 3.90.0 Arcade Physics 发行版及其 MIT 许可、PWA 图标 |
-| `assets/fonts/` | 随游戏提供的中文字体子集与 OFL 许可，新剧情也可使用系统字体 |
+| `assets/fonts/` | 像素中文字体 Town Pixel（Fusion Pixel 12px 的子集，含 GB2312 一级字）与 OFL 许可 |
 | `manifest.json`、`sw.js` | 安装信息与离线缓存 |
-| `.github/workflows/pages.yml`、`tests/smoke.cjs` | Pages 发布与浏览器试玩检查 |
+| `.github/workflows/pages.yml`、`tests/smoke.cjs`、`tests/prologue-ui.cjs` | Pages 发布与浏览器试玩检查，含货架、时段和坠落过场 |
+| `CLAUDE.md` | Claude Code 与 Codex 的前后端分工规则 |
 
 ## 扩展游戏
 
@@ -41,10 +45,11 @@ python3 -m http.server 8000
 - **画地形**　`tiles` 每行等宽，一格 16×16 像素。`.` 是草，`=` 是路，`#` 是可碰撞的石墙，`~` 是水。坐标从左上角向右、向下递增。`spawn`、NPC 的 `at` 和 `props` 都使用原始地图像素，以脚底为锚点。`props` 条目形如 `["oak", 80, 120]`。围栏多一个长度参数，例如 `["fence", 96, 80, 4]`。物件种类见 `src/art/scenery.js`，碰撞范围见 `src/core/scenery-data.mjs`。
 - **新增 NPC**　在地图的 `npcs` 数组中加入唯一 ID、显示名、可到达的坐标及对话 ID。例如 `{"id":"neighbor","name":"邻居","at":[285,150],"dialogue":"neighbor-hello"}`。当附近有多人时，「交谈」会选择视线可达且距离最近的一位。地图的 `objective.npc` 可指向其中一人，完整读完对白会切换为 `objective.done` 的文字。
 - **新增或修改对话**　在 `assets/dialogues/town.json` 里加上 `"neighbor-hello": ["早啊！", "今天的街上真安静。"]`。数组顺序就是播放顺序。修改此文件即可调整剧情。
+- **给 NPC 配素材**　在 `src/art/cast.js` 的 `CAST` 里按 NPC ID 登记图集配置（格式同 `assets/player.json`）和 112×112 头像，`cues` 按对白逐句指定表情。登记过的 NPC 在场景里使用该图集，交谈时转身面向主角，对话框显示高清头像。没有登记的 NPC 使用内置像素小人。
 
 ### 更换主角动画
 
-`assets/player.json` 的 `image` 为 `null` 时使用内置手绘角色。换素材时，将等格 PNG 图集放进 `assets/`，把 `image` 设为项目相对路径（例如 `./assets/actors/hero.png`），并填写每格的 `frameWidth` 和 `frameHeight`。`pixelsPerUnit` 指每个地图单位对应的图集像素数。内置图集为 4，旧版等比例素材可设为 1。角色脚底对齐每格下边缘中央。游戏和离线缓存都会读取这个路径。
+现在的主角是 `assets/actors/protagonist/walk.png`（每格 80×104，每个地图单位 4 个像素，说明见该目录的 README）。`assets/player.json` 的 `image` 为 `null` 时改用内置像素角色（每格 32×48）。换素材时，将等格 PNG 图集放进 `assets/`，把 `image` 设为项目相对路径（例如 `./assets/actors/hero.png`），并填写每格的 `frameWidth` 和 `frameHeight`。`pixelsPerUnit` 指每个地图单位对应的图集像素数。内置图集为 2，与地图单位一比一的素材设为 1。角色脚底对齐每格下边缘中央。游戏和离线缓存都会读取这个路径。`"finish": true` 会在载入时为手绘或 AI 生成的图集做像素化收尾：半透明边缘改成硬边，外轮廓加一圈随邻色变化的深色描边，脚下加阴影，与场景里的其他角色一致。
 
 `directions` 为 `down`、`left`、`right`、`up` 分别指定站立帧 `idle` 和行走序列 `walk`。帧号从 0 开始，按从左到右、从上到下排列。比如 `"walk": [1, 0, 2, 0]` 会按四帧循环。各方向的帧数可以不同。`stridePixels` 表示播完一个循环要走过的地图像素数，轻推摇杆时步伐也会放慢。
 

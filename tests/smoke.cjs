@@ -3,15 +3,29 @@ const { mkdir } = require('node:fs/promises');
 const { join } = require('node:path');
 const { chromium } = require('playwright-core');
 const { checkMovement } = require('./movement.cjs');
+const { checkPrologue } = require('./prologue-ui.cjs');
 
 const url = process.argv[2];
 const shots = process.env.METEOR_QA_SHOTS;
 
+// The title screen waits over the drawn town until the player starts.
+async function start(page) {
+  await page.waitForSelector('#loading', {state:'hidden', timeout:20000});
+  await page.locator('#start').click();
+  await page.waitForSelector('#title', {state:'hidden'});
+}
+
 async function ready(page) {
   await page.goto(url);
-  await page.waitForSelector('#loading', {state:'hidden', timeout:20000});
-  await page.waitForSelector('#game canvas');
+  await page.waitForSelector('#game canvas', {timeout:20000});
+  await start(page);
   await page.evaluate(() => document.fonts.ready.then(() => true));
+}
+
+// Lines type out; a tap during typing only completes the line.
+async function nextLine(page) {
+  await page.waitForSelector('#conversation[open]:not([data-typing])');
+  await page.locator('#next').click();
 }
 
 async function snapshot(page, name) {
@@ -60,7 +74,10 @@ async function run() {
     const desktop = await browser.newContext({viewport:{width:1280,height:800}});
     const page = await desktop.newPage();
     observe(page);
-    await ready(page);
+    await page.goto(url);
+    await page.waitForSelector('#loading', {state:'hidden', timeout:20000});
+    await snapshot(page,'title');
+    await start(page);
     await snapshot(page,'desktop');
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;
@@ -87,8 +104,8 @@ async function run() {
     await walk.keyboard.press('e');
     await walk.waitForSelector('#conversation[open]');
     assert.equal(await walk.locator('#speaker').textContent(),'镇民');
-    await walk.locator('#next').click();
-    await walk.locator('#next').click();
+    await nextLine(walk);
+    await nextLine(walk);
     assert.equal(await walk.locator('#objective-text').textContent(),'探索');
     await walk.keyboard.down('ArrowDown');
     await walk.waitForSelector('#interact:disabled');
@@ -128,7 +145,8 @@ async function run() {
     assert.deepEqual(errors,[]);
     console.log('Touch joystick, portrait, landscape rotation and tap-to-talk passed');
     await mobile.close();
-    await checkMovement(browser, url, enterFixture);
+    await checkMovement(browser, url, enterFixture, start);
+    await checkPrologue(browser, url, start);
   } finally {
     await browser.close();
   }
