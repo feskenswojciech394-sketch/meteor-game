@@ -38,6 +38,17 @@ function footOrigin(image) {
   return image.setOrigin(Math.floor(image.width / 2) / image.width, 1).setScale(1 / RES);
 }
 
+// Map units from the feet to just above the head, for bubbles and alerts.
+function headroom(sprite) {
+  return Math.max(25, Math.ceil(sprite.displayHeight) + 1);
+}
+
+// The four-way facing from one point toward another.
+function facingToward(dx, dy) {
+  if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? 'left' : 'right';
+  return dy < 0 ? 'up' : 'down';
+}
+
 export class TownScene extends Phaser.Scene {
   constructor(map, ui, playerArt) {
     super('town');
@@ -72,11 +83,14 @@ export class TownScene extends Phaser.Scene {
     this.ensureTexture('keeper', keeperTexture);
     this.ensureTexture('talk-bubble', talkBubble);
     this.npcBubbles = [];
+    this.npcSprites = new Map();
     for (const person of npcs) {
       const [x, y] = person.at;
-      standing.push(footOrigin(this.add.image(x, y, 'keeper')).setDepth(y));
+      const sprite = this.addPerson(person);
+      // Built-in figures can join the cached scenery rows; sheet sprites change frames.
+      if (!this.npcSprites.has(person.id)) standing.push(sprite);
       this.addSolid(npcBarrier(person));
-      const bubble = footOrigin(this.add.image(x, y - 25, 'talk-bubble')).setDepth(LIGHT_DEPTH - 2);
+      const bubble = footOrigin(this.add.image(x, y - headroom(sprite), 'talk-bubble')).setDepth(LIGHT_DEPTH - 2);
       bubble.baseY = bubble.y;
       this.npcBubbles.push(bubble);
     }
@@ -216,13 +230,36 @@ export class TownScene extends Phaser.Scene {
     }
   }
 
+  // NPCs with cast art use its sheet; anyone else gets the built-in figure.
+  addPerson(person) {
+    const [x, y] = person.at;
+    const art = this.ui.cast?.[person.id]?.art;
+    if (!art) return footOrigin(this.add.image(x, y, 'keeper')).setDepth(y);
+    const key = 'npc-' + person.id;
+    if (!this.textures.exists(key)) this.textures.addSpriteSheet(key, art.sheet, art);
+    const sprite = this.add.image(x, y, key, art.directions.down.idle)
+      .setOrigin(.5, 1).setScale(1 / art.pixelsPerUnit).setDepth(y);
+    this.npcSprites.set(person.id, {sprite, art});
+    return sprite;
+  }
+
+  // A speaker turns to face the player while talking, then looks back down the street.
+  onTalk(person) {
+    for (const [id, {sprite, art}] of this.npcSprites) {
+      const talking = person?.id === id;
+      const facing = talking ? facingToward(this.player.x - sprite.x, this.player.y - sprite.y) : 'down';
+      sprite.setFrame(art.directions[facing].idle);
+    }
+  }
+
   // Plays the fall once. The UI calls this only when the backend returned meteor_fell.
   playMeteor(say) {
     this.facing = 'up';
     this.stand();
     this.focus = {x: this.body.center.x, y: 0};
     this.npcBubbles.forEach(bubble => bubble.setVisible(false));
-    const people = [[this.player.x, this.player.y - 25], ...this.map.npcs.map(({at: [x, y]}) => [x, y - 25])];
+    const people = [[this.player.x, this.player.y - headroom(this.player)],
+      ...this.npcBubbles.map(bubble => [bubble.x, bubble.baseY])];
     return this.meteor.play(say, people).then(() => {
       this.focus = null;
       this.npcBubbles.forEach(bubble => bubble.setVisible(true));

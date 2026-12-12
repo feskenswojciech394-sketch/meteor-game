@@ -10,7 +10,9 @@ const CORE = [
   './src/controls.js', './src/ui/input.js', './src/ui/hud.js', './src/ui/dialogs.js', './src/ui/skin.js',
   './src/scenes/TownScene.js', './src/scenes/scenery-cache.js', './src/scenes/lighting.js', './src/scenes/meteor.js',
   './src/art/palette.js', './src/art/pixel.js', './src/art/raster.js', './src/art/figure.js', './src/art/foliage.js', './src/art/terrain.js', './src/art/scenery.js', './src/art/actors.js',
-  './src/art/icons.js', './src/art/sky.js',
+  './src/art/icons.js', './src/art/sky.js', './src/art/cast.js',
+  './assets/actors/shopkeeper/actor.json', './assets/actors/shopkeeper/walk.png', './assets/actors/shopkeeper/avatar-dialogue.png',
+  './assets/actors/shopkeeper/avatar-smile.png', './assets/actors/shopkeeper/avatar-worried.png',
   './assets/vendor/phaser-arcade-physics-3.90.0.min.js', './assets/fonts/town-pixel.woff2',
   './assets/icons/meteor-192.png', './assets/icons/meteor-512.png', './assets/world.json', PLAYER
 ];

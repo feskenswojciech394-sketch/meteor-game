@@ -1,4 +1,5 @@
 import { loadPlayerArt } from './art/actors.js';
+import { loadCast } from './art/cast.js';
 import { GameUI } from './controls.js';
 import { readJSON, resolveMapFiles, validateMapDialogues } from './core/world-loader.mjs';
 import { applyPrologueAction, createPrologue, loadPrologue, savePrologue } from './core/prologue.mjs';
@@ -98,9 +99,10 @@ async function enterTown() {
     readJSON('./assets/player.json').then(loadPlayerArt), import('./scenes/TownScene.js')
   ]);
   validateMapDialogues(map, dialogues);
+  const cast = await loadCast(map.npcs);
   await font;
   const progress = openProgress();
-  const ui = new GameUI(map, dialogues, progress, {onRestart: () => progress.restart()});
+  const ui = new GameUI(map, dialogues, progress, {onRestart: () => progress.restart(), cast});
   const host = document.getElementById('game');
   const canvasSize = () => {
     const {width, height} = host.getBoundingClientRect();

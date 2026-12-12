@@ -1,4 +1,5 @@
 import { drawPortrait } from '../art/actors.js';
+import { avatarFor } from '../art/cast.js';
 import { goodsIcon } from '../art/scenery.js';
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -21,14 +22,41 @@ export class ConversationBox {
   get open() { return this.dialog.open; }
   get typing() { return this.timer !== null; }
 
-  start(name, role) {
+  // `actor` is the speaker's loaded cast art; without it the pixel portrait is drawn.
+  start(name, actor = null) {
     document.getElementById('speaker').textContent = name;
-    drawPortrait(this.portrait, role);
+    this.actor = actor;
+    this.face = null;
+    this.portrait.classList.toggle('hd', Boolean(actor));
+    if (!actor) drawPortrait(this.portrait, 'keeper');
     this.dialog.showModal();
     this.next.focus({preventScroll: true});
   }
 
-  show({text, number, total, last}) {
+  // Painted avatars sit on a warm card; a new expression gives a small hop.
+  drawAvatar(face) {
+    if (face === this.face) return;
+    const changed = this.face !== null;
+    this.face = face;
+    const target = this.portrait;
+    target.width = target.height = face.naturalWidth;
+    const ctx = target.getContext('2d');
+    const size = target.width;
+    const card = ctx.createLinearGradient(0, 0, 0, size);
+    card.addColorStop(0, '#efdcb2');
+    card.addColorStop(1, '#c9a978');
+    ctx.fillStyle = card;
+    ctx.fillRect(0, 0, size, size);
+    ctx.drawImage(face, 0, 0, size, size);
+    if (!changed || reducedMotion()) return;
+    target.classList.remove('hop');
+    void target.offsetWidth;
+    target.classList.add('hop');
+  }
+
+  show(line) {
+    const {text, number, total, last} = line;
+    if (this.actor) this.drawAvatar(avatarFor(this.actor, line));
     document.getElementById('line-count').textContent = number + ' / ' + total;
     this.next.textContent = last ? '结束' : '继续';
     this.full = text;

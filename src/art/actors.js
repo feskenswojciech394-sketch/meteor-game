@@ -42,11 +42,11 @@ export function drawPortrait(target, role) {
   ctx.drawImage(source, 4, 1, 24, 24, 0, 1, 24, 24);
 }
 
-export async function loadPlayerArt(config) {
+export async function loadPlayerArt(config, source = 'assets/player.json') {
   const {frameWidth, frameHeight, stridePixels, pixelsPerUnit = 1} = config;
   if (![frameWidth, frameHeight].every(n => Number.isInteger(n) && n > 0) ||
       ![stridePixels, pixelsPerUnit].every(n => Number.isFinite(n) && n > 0)) {
-    throw new Error('assets/player.json: invalid frame dimensions, stridePixels or pixelsPerUnit');
+    throw new Error(source + ': invalid frame dimensions, stridePixels or pixelsPerUnit');
   }
   let sheet;
   if (config.image) {
@@ -57,7 +57,7 @@ export async function loadPlayerArt(config) {
   } else {
     const scale = frameWidth / FRAME.width;
     if (!Number.isInteger(scale) || frameHeight !== FRAME.height * scale) {
-      throw new Error('assets/player.json: the built-in sprite needs frames of 32×48 or a whole multiple');
+      throw new Error(source + ': the built-in sprite needs frames of 32×48 or a whole multiple');
     }
     sheet = clerkSheet(scale);
   }
@@ -66,7 +66,7 @@ export async function loadPlayerArt(config) {
   for (const direction of directions) {
     const pose = config.directions?.[direction];
     if (!validFrame(pose?.idle) || !Array.isArray(pose.walk) || !pose.walk.length || !pose.walk.every(validFrame)) {
-      throw new Error('assets/player.json: invalid frames for ' + direction);
+      throw new Error(source + ': invalid frames for ' + direction);
     }
   }
   return {...config, sheet, pixelsPerUnit};

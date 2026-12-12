@@ -19,10 +19,11 @@ const PERIODS = {
 
 // GameUI joins the page, the scene and the prologue progress. The scene calls
 // attach(), direction(), setNearby(), setArea(), shelfPending() and ready();
-// the UI calls the scene's onPeriod(), onShelves(), playMeteor() and skipMeteor().
+// the UI calls the scene's onPeriod(), onShelves(), onTalk(), playMeteor() and skipMeteor().
 export class GameUI {
-  constructor(map, dialogues, progress, {onRestart} = {}) {
+  constructor(map, dialogues, progress, {onRestart, cast = {}} = {}) {
     this.map = map;
+    this.cast = cast;
     this.progress = progress;
     this.onRestart = onRestart;
     this.view = null;
@@ -58,6 +59,7 @@ export class GameUI {
     this.bindRestart($('restart'), $('restart-label'));
     this.bindRestart($('title-restart'), $('title-restart'));
     this.pause.addEventListener('close', () => this.disarmRestart());
+    $('conversation').addEventListener('close', () => this.view?.onTalk(null));
     window.addEventListener('keydown', event => this.onKey(event));
   }
 
@@ -239,7 +241,8 @@ export class GameUI {
     if (this.blocked || !this.nearby || this.nearby.kind) return;
     this.input.reset();
     const line = this.dialogue.start(this.nearby);
-    this.talk.start(line.speaker.name, 'keeper');
+    this.talk.start(line.speaker.name, this.cast[line.speaker.id]);
+    this.view?.onTalk(line.speaker);
     this.talk.show(line);
   }
 
