@@ -17,9 +17,11 @@ export class DialogueState {
   currentLine() {
     if (!this.#speaker) return null;
     const lines = this.#dialogues[this.#speaker.dialogue];
+    const line = lines[this.#page];
     return {
       speaker: this.#speaker,
-      text: lines[this.#page],
+      text: typeof line === 'string' ? line : line.text,
+      ...(line.expression !== undefined && {expression: line.expression}),
       number: this.#page + 1,
       total: lines.length,
       last: this.#page === lines.length - 1

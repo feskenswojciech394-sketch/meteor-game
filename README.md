@@ -44,8 +44,8 @@ python3 -m http.server 8000
 - **新增地图**　复制 `assets/maps/main-street.json`，在 `assets/world.json` 的 `maps` 里加一项，例如 `"garden": "./assets/maps/garden.json"`。访问 `./?map=garden` 可直接试玩，将 `startMap` 改为 `garden` 可设为默认地图。离线缓存会读取这个索引。
 - **画地形**　`tiles` 每行等宽，一格 16×16 像素。`.` 是草，`=` 是路，`#` 是可碰撞的石墙，`~` 是水。坐标从左上角向右、向下递增。`spawn`、NPC 的 `at` 和 `props` 都使用原始地图像素，以脚底为锚点。`props` 条目形如 `["oak", 80, 120]`。围栏多一个长度参数，例如 `["fence", 96, 80, 4]`。物件种类见 `src/art/scenery.js`，碰撞范围见 `src/core/scenery-data.mjs`。
 - **新增 NPC**　在地图的 `npcs` 数组中加入唯一 ID、显示名、可到达的坐标及对话 ID。例如 `{"id":"neighbor","name":"邻居","at":[285,150],"dialogue":"neighbor-hello"}`。当附近有多人时，「交谈」会选择视线可达且距离最近的一位。地图的 `objective.npc` 可指向其中一人，完整读完对白会切换为 `objective.done` 的文字。
-- **新增或修改对话**　在 `assets/dialogues/town.json` 里加上 `"neighbor-hello": ["早啊！", "今天的街上真安静。"]`。数组顺序就是播放顺序。修改此文件即可调整剧情。
-- **给 NPC 配素材**　在 `src/art/cast.js` 的 `CAST` 里按 NPC ID 登记图集配置（格式同 `assets/player.json`）和 112×112 头像，`cues` 按对白逐句指定表情。登记过的 NPC 在场景里使用该图集，交谈时转身面向主角，对话框显示高清头像。没有登记的 NPC 使用内置像素小人。
+- **新增或修改对话**　在 [town.json](assets/dialogues/town.json) 里加上 `"neighbor-hello": [{"text":"早啊！","expression":"smile"}, "今天的街上真安静。"]`。按数组顺序播放，纯文本和带表情的句子可以混用。详见[对白接口](docs/backend.md#对白进度与交谈目标)。
+- **给 NPC 配素材**　在 `src/art/cast.js` 的 `CAST` 里按 NPC ID 登记图集配置（格式同 `assets/player.json`）和 112×112 头像。`expression` 对应该角色的头像键，店主支持 `neutral`、`worried` 和 `smile`。登记过的 NPC 在场景里使用该图集，交谈时转身面向主角，对话框显示高清头像。没有登记的 NPC 使用内置像素小人。
 
 ### 更换主角动画
 

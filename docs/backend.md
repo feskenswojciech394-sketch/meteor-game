@@ -60,7 +60,7 @@ function dispatch(action) {
 | `world.startMap` | 字符串 | 默认地图，在 `maps` 中查找此 ID |
 | `world.maps` | 对象，键为地图 ID，值为字符串 | 每个值是项目内地图 JSON 的相对路径 |
 | `world.dialogues` | 字符串 | 项目内对白 JSON 的相对路径 |
-| 对白文件中的每个键值对 | 对白 ID → `string[]`，至少一项 | 一个 ID 对应一段对白，数组每项是一句台词，按顺序读取。多位 NPC 可使用同一段 |
+| 对白文件中的每个键值对 | 对白 ID → 非空数组 | 每项为字符串或[对白行对象](#对白进度与交谈目标)，按顺序读取。多位 NPC 可使用同一段 |
 
 地图坐标以原始地图像素计量，左上角为原点，向右、向下递增。角色位置以脚底为锚点。
 
@@ -88,7 +88,23 @@ node --test tests/backend/*.test.mjs
 
 ## 对白进度与交谈目标
 
-`new DialogueState(dialogues)` 接受对白 ID 到 `string[]` 的对象。每次进入地图创建一个实例，已完成交谈按本图 NPC ID 记录。[核心模块](../src/core/dialogue-state.mjs)
+`new DialogueState(dialogues)` 接受按对白 ID 索引的对象。每段对白可以混用纯字符串和带字段的对象。每次进入地图创建一个实例，已完成交谈按本图 NPC ID 记录。[核心模块](../src/core/dialogue-state.mjs)
+
+```json
+{
+  "neighbor-hello": [
+    {"text": "早啊！", "expression": "smile"},
+    "今天的街上真安静。"
+  ]
+}
+```
+
+| 对白行对象字段 | 类型 | 用途 |
+| --- | --- | --- |
+| `text` | 必填字符串 | 当前句的台词。纯字符串行等价于只提供 `text` |
+| `expression` | 可选字符串 | 当前句的表情 ID。省略时不继承上一句。填写时不能为空、带首尾空白或与 `Object.prototype` 的属性同名 |
+
+表情 ID 按角色定义。店主的常态、担忧、微笑分别对应 `neutral`、`worried`、`smile`。核心逻辑只传递 ID。[头像选择](../src/art/cast.js)优先匹配当前句的 ID，未指定或无对应头像时依次尝试旧的 `cues`、`neutral` 和首张可用头像。
 
 | 方法 | 输入与返回 | 用途 |
 | --- | --- | --- |
@@ -97,7 +113,7 @@ node --test tests/backend/*.test.mjs
 | `advance()` | 返回下一句或 `null` | 继续对白。确认最后一句时登记该 NPC 已完成交谈并返回 `null` |
 | `objectiveStatus(goal)` | 接受地图的 `objective`，返回 `{done: boolean, text: string}` 或 `null` | 读取完成状态和对应文案。地图无目标时返回 `null` |
 
-对白行的 `speaker` 为原 NPC 对象，`text` 为当前台词，`number` 为从 1 开始的句序，`total` 为总句数，`last` 为最后一句标记。界面提前关闭对话框时停止调用 `advance()`，再次打开调用 `start()`，从第一句开始。按键、焦点、弹窗和按钮文案由 `GameUI` 处理。[界面调用](../src/controls.js)
+返回的对白行为 `{speaker, text: string, expression?: string, number: number, total: number, last: boolean}`。`speaker` 为原 NPC 对象，`text` 始终为字符串。只有当前句指定了表情时才返回 `expression`。`number` 从 1 开始，`total` 为总句数，`last` 标记最后一句。界面提前关闭对话框时停止调用 `advance()`，再次打开调用 `start()`，从第一句开始。[界面调用](../src/controls.js)
 
 ## 世界规则
 
@@ -120,7 +136,8 @@ node --test tests/backend/*.test.mjs
 | --- | --- | --- |
 | `readJSON(path)` | 接受项目相对路径字符串，返回解析后的 JSON Promise | HTTP 失败时抛出包含路径和状态码的错误，解析失败时传回原始错误 |
 | `resolveMapFiles(search)` | 接受查询字符串，返回 `Promise<{mapPath: string, dialoguesPath: string}>` | 读取世界索引，按 `?map=地图ID` 选择地图。没有 `map` 参数时使用 `startMap`，地图未登记时报告原地图 ID |
-| `validateMapDialogues(map, dialogues)` | 接受地图对象与对白对象，返回 `undefined` | 确认每位 NPC 引用的是至少含一项的对白数组，失败时报告 NPC 名字。逐句类型与全地图引用由 `check-world.mjs` 校验 |
+| `checkDialogueLine(line, report)` | 接受一项 JSON 数据和回调 `report(suffix: string, message: string)` | 启动和命令行共用的逐句校验。错误后缀为空串、`.text` 或 `.expression`，由调用方补全位置 |
+| `validateMapDialogues(map, dialogues)` | 接受地图对象与对白对象，返回 `undefined` | 检查本图 NPC 引用的对白数组非空并逐句校验。行格式错误时报告 NPC 名字、对白 ID、从 0 开始的下标及错误字段 |
 
 ## 物件碰撞数据
 

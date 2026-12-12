@@ -6,13 +6,13 @@
 
 ## 对话立绘与头像
 
-| 表情 | 透明立绘 · 1086 × 1448 | 透明头像 · 112 × 112 | 建议使用时机 |
+| 表情 | 透明立绘 · 1086 × 1448 | 透明头像 · 112 × 112 | 晨间对白 |
 | --- | --- | --- | --- |
-| 常态 | [dialogue.png](dialogue.png) | ![常态](avatar-dialogue.png) | 请主角检查门口的木箱 |
-| 微笑 | [smile.png](smile.png) | ![微笑](avatar-smile.png) | 聊起今天的好天气 |
-| 担忧 | [worried.png](worried.png) | ![担忧](avatar-worried.png) | 提起收音机里的陨石消息 |
+| 常态 `neutral` | [dialogue.png](dialogue.png) | ![常态](avatar-dialogue.png) | 请主角整理店门口左边的货架 |
+| 担忧 `worried` | [worried.png](worried.png) | ![担忧](avatar-worried.png) | 提起收音机里的陨石消息 |
+| 微笑 `smile` | [smile.png](smile.png) | ![微笑](avatar-smile.png) | 聊起今天的好天气 |
 
-三张立绘共用画布尺寸，按底边中央对齐切换。头像以 `avatar-` 加立绘文件名命名，可直接绘制到现有对话框的头像画布。表情建议对应[晨间对白](../../dialogues/town.json)，未绑定到剧情。
+三张立绘共用画布尺寸，按底边中央对齐切换。头像以 `avatar-` 加立绘文件名命名。[晨间对白](../../dialogues/town.json)中每句的 `expression` 决定对话框使用哪张头像。
 
 [全身图 · 1024 × 1536](full.png)　[四向造型参考 · 2172 × 724](turnaround.png)
 
@@ -41,7 +41,7 @@
 | `directions.<方向>.idle` | 非负整数 | 站立帧号 |
 | `directions.<方向>.walk` | 非负整数数组 | 按移动距离循环的帧序列 |
 
-本素材包尚未在游戏中启用。接入时可将场景的 `keeper` 纹理指向站姿图，对话框按 NPC 标识选取头像。将启用的文件加入离线缓存即可，备用立绘无需预加载。
+游戏已通过[角色配置](../../../src/art/cast.js)加载店主的四向图集和三张头像，离线缓存也包含这些文件。备用立绘无需预加载。
 
 ## 备用姿势
 
