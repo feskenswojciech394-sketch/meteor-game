@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { checkWorld } from '../../tools/check-world.mjs';
+import { validateMapDialogues } from '../../src/core/world-loader.mjs';
 
 const indexFile = 'assets/world.json';
 const secondMap = 'assets/maps/side street.json';
@@ -45,6 +46,26 @@ test('校验随游戏发布的世界索引和数据', () => {
 test('逐张读取相对项目根目录的地图，允许跨地图复用 NPC 和对白 ID', t => {
   const {root} = fixture(t);
   assert.deepEqual(checkWorld(root), {errors: [], maps: 2, npcs: 2, dialogues: 1});
+});
+
+test('启动和全量校验接受混排对白，并定位错误的台词或表情字段', t => {
+  const {root, map, write} = fixture(t);
+  const valid = {hello: ['早。', {text: '好久不见。'}, {text: '再见！', expression: 'smile'}]};
+  write(linesFile, valid);
+  validateMapDialogues(map, valid);
+  assert.deepEqual(checkWorld(root).errors, []);
+  for (const [line, field] of [
+    [null, ''], [[], ''], [{}, '.text'], [{text: 5}, '.text'],
+    ...[false, null, 1, '', '  ', ' smile', 'constructor'].map(expression =>
+      [{text: '早。', expression}, '.expression'])
+  ]) {
+    const data = {hello: ['早。', line]};
+    write(linesFile, data);
+    assert.throws(() => validateMapDialogues(map, data),
+      error => error.message.includes('店主的对白 hello[1]' + field));
+    const [message] = checkWorld(root).errors;
+    assert.ok(message.includes(linesFile + ' ["hello"][1]' + field), message);
+  }
 });
 
 test('非起始地图的重复 NPC、失效目标与对白引用均能定位到字段', t => {

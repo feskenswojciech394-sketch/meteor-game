@@ -2,8 +2,9 @@ import { loadPlayerArt } from './actors.js';
 
 // Art for each NPC id. Sheets use the loadPlayerArt format; portraits are the
 // half-length dialogue art, one image per expression on a shared canvas.
-// `cues` pick an expression per line until dialogue lines carry their own;
-// see assets/actors/<id>/README.md.
+// A dialogue line's `expression` picks the portrait; an optional `cues` table
+// (dialogue id → expression per line) covers lines without one.
+// See assets/actors/<id>/README.md.
 const CAST = {
   shopkeeper: {
     sheet: './assets/actors/shopkeeper/actor.json',
@@ -11,8 +12,7 @@ const CAST = {
       neutral: './assets/actors/shopkeeper/dialogue.png',
       smile: './assets/actors/shopkeeper/smile.png',
       worried: './assets/actors/shopkeeper/worried.png'
-    },
-    cues: {'morning-greeting': ['neutral', 'worried', 'smile']}
+    }
   }
 };
 

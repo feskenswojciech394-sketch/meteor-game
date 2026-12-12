@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { checkDialogueLine } from '../src/core/world-loader.mjs';
 
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isId = value => typeof value === 'string' && value.trim().length > 0;
@@ -15,7 +16,7 @@ function checkDialogues(catalogue, report) {
       continue;
     }
     lines.forEach((line, i) => {
-      if (typeof line !== 'string') report(`${field}[${i}]`, '台词需要是字符串');
+      checkDialogueLine(line, (suffix, message) => report(`${field}[${i}]${suffix}`, message));
     });
   }
 }
