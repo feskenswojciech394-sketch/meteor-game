@@ -2,7 +2,7 @@
 
 <img src="dialogue.png" width="32%" alt="抱账本的店主"><img src="smile.png" width="32%" alt="闭眼微笑"><img src="worried.png" width="32%" alt="担忧">
 
-[主街地图](../../maps/main-street.json)中的 `shopkeeper` 选定了抱账本造型。店主右臂抱着深色账本，左胸挂金色表链。绘制侧面时注意账本和表链的位置，左右朝向分别取图。
+[主街地图](../../maps/main-street.json)中的店主（`shopkeeper`）采用[抱账本定稿](originals/ledger.png)。店主右臂抱着深色账本，左胸挂金色表链。绘制侧面时注意账本和表链的位置，左右朝向分别取图。
 
 ## 对话立绘与头像
 
@@ -50,3 +50,11 @@
 > 看能不能留给后面使用
 
 抱账本、轻触表链、扶眼镜三张透明立绘均由 ImageGen 根据选稿制作，细节可能与白底原图略有差异。
+
+## 白底原图
+
+以下三张 PNG 从 [Pictures.zip](../../../Pictures.zip) 解压后仅更改了文件名，均为 1086 × 1448。角色造型以抱账本的白底原图为准。
+
+| 正式选稿 · 抱账本 | 备用 · 轻触表链 | 备用 · 扶眼镜 |
+| --- | --- | --- |
+| [![抱账本原图](originals/ledger.png)](originals/ledger.png) | [![轻触表链原图](originals/chain.png)](originals/chain.png) | [![扶眼镜原图](originals/glasses.png)](originals/glasses.png) |
