@@ -53,7 +53,7 @@
 
 ## 白底原图
 
-以下三张 PNG 从 [Pictures.zip](../../../Pictures.zip) 解压后仅更改了文件名，均为 1086 × 1448。角色造型以抱账本的白底原图为准。
+以下三张 PNG 均为 1086 × 1448，解压后只改了文件名。角色造型以抱账本的白底原图为准。如需打包下载，可从[首次上传的提交中获取 Pictures.zip](https://github.com/feskenswojciech394-sketch/meteor-game/raw/77e4acc123b386e3e18aa8c966cc5f089b488ad1/Pictures.zip)。
 
 | 正式选稿 · 抱账本 | 备用 · 轻触表链 | 备用 · 扶眼镜 |
 | --- | --- | --- |
