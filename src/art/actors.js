@@ -53,6 +53,7 @@ export async function loadPlayerArt(config) {
     sheet = new Image();
     sheet.src = config.image;
     await sheet.decode();
+    if (config.finish) sheet = finishSheet(sheet, frameWidth, frameHeight, pixelsPerUnit);
   } else {
     const scale = frameWidth / FRAME.width;
     if (!Number.isInteger(scale) || frameHeight !== FRAME.height * scale) {
@@ -69,6 +70,54 @@ export async function loadPlayerArt(config) {
     }
   }
   return {...config, sheet, pixelsPerUnit};
+}
+
+// Painted sheets get the same finish as the drawn sprites: hard alpha edges,
+// a dark outline tinted by the colour it borders, and a ground shadow.
+const INK = [43, 37, 53];
+function finishSheet(image, frameWidth, frameHeight, pixelsPerUnit) {
+  const {width, height} = image;
+  const ctx = canvas(width, height);
+  ctx.drawImage(image, 0, 0);
+  const data = ctx.getImageData(0, 0, width, height);
+  const px = data.data;
+  const solid = new Uint8Array(width * height);
+  for (let i = 0; i < solid.length; i++) solid[i] = px[i * 4 + 3] >= 112 ? 1 : 0;
+  const out = new Uint8ClampedArray(px.length);
+  const sameFrame = (x, y, nx, ny) => Math.floor(x / frameWidth) === Math.floor(nx / frameWidth) &&
+    Math.floor(y / frameHeight) === Math.floor(ny / frameHeight);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x, o = i * 4;
+      if (solid[i]) {
+        out.set(px.subarray(o, o + 3), o);
+        out[o + 3] = 255;
+        continue;
+      }
+      let r = 0, g = 0, b = 0, n = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= width || ny >= height || !sameFrame(x, y, nx, ny)) continue;
+        const j = ny * width + nx;
+        if (!solid[j]) continue;
+        r += px[j * 4]; g += px[j * 4 + 1]; b += px[j * 4 + 2]; n++;
+      }
+      if (!n) continue;
+      out[o] = INK[0] * .72 + r / n * .28;
+      out[o + 1] = INK[1] * .72 + g / n * .28;
+      out[o + 2] = INK[2] * .72 + b / n * .28;
+      out[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(new ImageData(out, width, height), 0, 0);
+  ctx.globalCompositeOperation = 'destination-over';
+  const unit = pixelsPerUnit;
+  for (let y = 0; y < height; y += frameHeight) {
+    for (let x = 0; x < width; x += frameWidth) {
+      blob(ctx, x + frameWidth / 2, y + frameHeight - unit * .8, unit * 4.2, unit * .95, SHADOW);
+    }
+  }
+  return ctx.canvas;
 }
 
 // Speech and alert bubbles are drawn at one unit per pixel and doubled with Scale2x.

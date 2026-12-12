@@ -28,7 +28,7 @@ python3 -m http.server 8000
 | `src/scenes/` | `TownScene.js` 负责场景、碰撞、镜头和交互距离；`lighting.js` 负责时段光照，`meteor.js` 负责坠落过场 |
 | `src/core/prologue.mjs` | 序章任务、时段、剧情事件与存档 |
 | `src/art/` | 按共享调色板（`palette.js`）绘制地面、建筑、树木、货架、角色、图标，以及时段光照和陨石效果（`sky.js`）。场景贴图每个地图单位 2 个像素（`pixel.js` 的 `RES`），镜头按 2 的整数倍放大。角色（`figure.js`）和植物（`foliage.js`）用带光照的形状绘制（`raster.js`），其余物件先按 1 倍绘制再用 Scale2x 放大 |
-| `assets/player.json` | 主角图集、四向站立和行走帧、每个步态循环的距离 |
+| `assets/player.json`、`assets/actors/` | 主角图集、四向站立和行走帧、每个步态循环的距离；`actors/protagonist/` 是主角的行走图集、对话立绘和头像 |
 | `assets/world.json`、`assets/maps/` | 地图索引与地图数据 |
 | `assets/dialogues/town.json` | 对话 ID 对应的逐句台词 |
 | `assets/vendor/`、`assets/icons/` | Phaser 3.90.0 Arcade Physics 发行版及其 MIT 许可、PWA 图标 |
@@ -48,7 +48,7 @@ python3 -m http.server 8000
 
 ### 更换主角动画
 
-`assets/player.json` 的 `image` 为 `null` 时使用内置像素角色（每格 32×48）。换素材时，将等格 PNG 图集放进 `assets/`，把 `image` 设为项目相对路径（例如 `./assets/actors/hero.png`），并填写每格的 `frameWidth` 和 `frameHeight`。`pixelsPerUnit` 指每个地图单位对应的图集像素数。内置图集为 2，与地图单位一比一的素材设为 1。角色脚底对齐每格下边缘中央。游戏和离线缓存都会读取这个路径。
+现在的主角是 `assets/actors/protagonist/walk.png`（每格 80×104，每个地图单位 4 个像素，说明见该目录的 README）。`assets/player.json` 的 `image` 为 `null` 时改用内置像素角色（每格 32×48）。换素材时，将等格 PNG 图集放进 `assets/`，把 `image` 设为项目相对路径（例如 `./assets/actors/hero.png`），并填写每格的 `frameWidth` 和 `frameHeight`。`pixelsPerUnit` 指每个地图单位对应的图集像素数。内置图集为 2，与地图单位一比一的素材设为 1。角色脚底对齐每格下边缘中央。游戏和离线缓存都会读取这个路径。`"finish": true` 会在载入时为手绘或 AI 生成的图集做像素化收尾：半透明边缘改成硬边，外轮廓加一圈随邻色变化的深色描边，脚下加阴影，与场景里的其他角色一致。
 
 `directions` 为 `down`、`left`、`right`、`up` 分别指定站立帧 `idle` 和行走序列 `walk`。帧号从 0 开始，按从左到右、从上到下排列。比如 `"walk": [1, 0, 2, 0]` 会按四帧循环。各方向的帧数可以不同。`stridePixels` 表示播完一个循环要走过的地图像素数，轻推摇杆时步伐也会放慢。
 
