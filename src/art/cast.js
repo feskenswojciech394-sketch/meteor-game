@@ -16,6 +16,15 @@ const CAST = {
   }
 };
 
+// The protagonist answers from the right of the stage. `neutral` is her listening pose.
+export const HERO = {
+  portraits: {
+    neutral: './assets/actors/protagonist/dialogue.png',
+    smile: './assets/actors/protagonist/smile.png',
+    worried: './assets/actors/protagonist/worried.png'
+  }
+};
+
 // Portraits are large, so they load in the background instead of delaying the town.
 function preload(src) {
   const image = new Image();
@@ -37,13 +46,16 @@ export async function loadCast(npcs) {
     console.warn('角色素材无法读取：' + id, error);
     return null;
   })));
-  return Object.fromEntries(loaded.filter(Boolean));
+  const cast = Object.fromEntries(loaded.filter(Boolean));
+  if (Object.keys(cast).length) Object.values(HERO.portraits).forEach(preload);
+  return cast;
 }
 
 // The portrait for a dialogue line: the line's own expression, then the cue, then neutral.
-export function portraitFor(actor, line) {
-  const cue = actor.cues?.[line.speaker.dialogue]?.[line.number - 1];
-  for (const name of [line.expression, cue, 'neutral']) {
+// Pass no line for the resting pose.
+export function portraitFor(actor, line = null) {
+  const cue = line && actor.cues?.[line.speaker.dialogue]?.[line.number - 1];
+  for (const name of [line?.expression, cue, 'neutral']) {
     if (name && actor.portraits[name]) return actor.portraits[name];
   }
   return Object.values(actor.portraits)[0];

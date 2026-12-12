@@ -24,7 +24,7 @@ python3 -m http.server 8000
 | --- | --- |
 | `index.html`、`src/style.css` | 游戏页面、对话框与横竖屏布局 |
 | `src/main.js` | 读入数据、加载像素字体、打开存档并启动 Phaser |
-| `src/controls.js`、`src/ui/` | `GameUI` 连接界面、场景和序章进度；`ui/` 下是移动输入（`input.js`）、状态栏与提示（`hud.js`）、对话框、货架面板和过场字幕（`dialogs.js`）、像素圆形控件（`skin.js`） |
+| `src/controls.js`、`src/ui/` | `GameUI` 连接界面、场景和序章进度；`ui/` 下是移动输入（`input.js`）、状态栏与提示（`hud.js`）、对话框、货架面板和过场字幕（`dialogs.js`）、对话立绘舞台（`stage.js`）、像素圆形控件（`skin.js`） |
 | `src/scenes/` | `TownScene.js` 负责场景、碰撞、镜头和交互距离；`lighting.js` 负责时段光照，`meteor.js` 负责坠落过场 |
 | `src/core/prologue.mjs` | 序章任务、时段、剧情事件与存档 |
 | `src/art/` | 按共享调色板（`palette.js`）绘制地面、建筑、树木、货架、角色、图标，以及时段光照和陨石效果（`sky.js`）。场景贴图每个地图单位 2 个像素（`pixel.js` 的 `RES`），镜头按 2 的整数倍放大。角色（`figure.js`）和植物（`foliage.js`）用带光照的形状绘制（`raster.js`），其余物件先按 1 倍绘制再用 Scale2x 放大 |
@@ -45,7 +45,7 @@ python3 -m http.server 8000
 - **画地形**　`tiles` 每行等宽，一格 16×16 像素。`.` 是草，`=` 是路，`#` 是可碰撞的石墙，`~` 是水。坐标从左上角向右、向下递增。`spawn`、NPC 的 `at` 和 `props` 都使用原始地图像素，以脚底为锚点。`props` 条目形如 `["oak", 80, 120]`。围栏多一个长度参数，例如 `["fence", 96, 80, 4]`。物件种类见 `src/art/scenery.js`，碰撞范围见 `src/core/scenery-data.mjs`。
 - **新增 NPC**　在地图的 `npcs` 数组中加入唯一 ID、显示名、可到达的坐标及对话 ID。例如 `{"id":"neighbor","name":"邻居","at":[285,150],"dialogue":"neighbor-hello"}`。当附近有多人时，「交谈」会选择视线可达且距离最近的一位。地图的 `objective.npc` 可指向其中一人，完整读完对白会切换为 `objective.done` 的文字。
 - **新增或修改对话**　在 [town.json](assets/dialogues/town.json) 里加上 `"neighbor-hello": [{"text":"早啊！","expression":"smile"}, "今天的街上真安静。"]`。按数组顺序播放，纯文本和带表情的句子可以混用。详见[对白接口](docs/backend.md#对白进度与交谈目标)。
-- **给 NPC 配素材**　在 `src/art/cast.js` 的 `CAST` 里按 NPC ID 登记图集配置（格式同 `assets/player.json`）和各表情的半身立绘。`expression` 对应该角色的立绘键，店主支持 `neutral`、`worried` 和 `smile`。登记过的 NPC 在场景里使用该图集，交谈时转身面向主角；对话时半身立绘站在文本框后面，与像素场景分层显示，换表情时淡入并轻轻一跳。没有登记的 NPC 使用内置像素小人和像素头像。
+- **给 NPC 配素材**　在 `src/art/cast.js` 的 `CAST` 里按 NPC ID 登记图集配置（格式同 `assets/player.json`）和各表情的半身立绘。`expression` 对应该角色的立绘键，店主支持 `neutral`、`worried` 和 `smile`。登记过的 NPC 在场景里使用该图集，交谈时转身面向主角；对话时 NPC 的半身立绘站在左边、主角站在右边，与像素场景分层显示：说话的一方微微放大、从阴影里亮起来，听的一方缩小并压暗，换表情时淡入并轻轻一跳。没有登记的 NPC 使用内置像素小人和像素头像。
 
 ### 更换主角动画
 

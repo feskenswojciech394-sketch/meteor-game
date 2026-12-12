@@ -1,6 +1,7 @@
 import { drawPortrait } from '../art/actors.js';
-import { portraitFor } from '../art/cast.js';
+import { HERO, portraitFor } from '../art/cast.js';
 import { goodsIcon } from '../art/scenery.js';
+import { PortraitStage } from './stage.js';
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const CHAR_MS = 34;
@@ -9,20 +10,20 @@ const PAUSE_MS = {'，': 120, '、': 120, '。': 220, '！': 220, '？': 220, '�
 // The bottom text box. Lines type out; a tap while typing shows the rest at once,
 // and a tap anywhere outside the buttons moves on through onAdvance.
 // The dialog carries [data-typing] until the whole line is shown.
-// Speakers with cast art stand behind the box as smooth half-length portraits,
-// a layer apart from the pixel scene; others get the small pixel portrait.
+// A speaker with cast art stands behind the box as a half-length portrait, with
+// the protagonist listening opposite (see stage.js); others get the pixel portrait.
 export class ConversationBox {
   constructor(onAdvance) {
     this.dialog = document.getElementById('conversation');
     this.line = document.getElementById('line');
     this.next = document.getElementById('next');
     this.portrait = document.getElementById('portrait');
-    this.figure = this.dialog.querySelector('.figure');
+    this.stage = new PortraitStage(this.dialog);
     this.timer = null;
     this.full = '';
     this.dialog.addEventListener('close', () => {
       this.stopTyping();
-      this.figure.replaceChildren();
+      this.stage.clear();
     });
     this.dialog.addEventListener('click', event => {
       if (!event.target.closest('button')) onAdvance();
@@ -36,49 +37,17 @@ export class ConversationBox {
   start(name, actor = null) {
     document.getElementById('speaker').textContent = name;
     this.actor = actor;
-    this.pose = null;
-    this.figure.replaceChildren();
     this.dialog.classList.toggle('staged', Boolean(actor));
-    if (!actor) drawPortrait(this.portrait, 'keeper');
-    else if (!reducedMotion()) {
-      this.figure.classList.remove('entering', 'hop');
-      void this.figure.offsetWidth;
-      this.figure.classList.add('entering');
-    }
+    if (actor) this.stage.open(portraitFor(actor), portraitFor(HERO));
+    else drawPortrait(this.portrait, 'keeper');
     this.dialog.showModal();
     this.next.focus({preventScroll: true});
   }
 
-  // Expressions share one canvas: the new one fades in over the old with a small hop.
-  setPose(src) {
-    if (src === this.pose) return;
-    const first = this.pose === null;
-    this.pose = src;
-    const image = new Image();
-    image.className = 'pose';
-    image.alt = '';
-    image.draggable = false;
-    image.src = src;
-    const place = () => {
-      if (this.pose !== src || !this.dialog.open) return;
-      const previous = [...this.figure.children];
-      this.figure.append(image);
-      if (first || reducedMotion()) {
-        previous.forEach(old => old.remove());
-        return;
-      }
-      image.classList.add('fading');
-      image.addEventListener('animationend', () => previous.forEach(old => old.remove()), {once: true});
-      this.figure.classList.remove('hop');
-      void this.figure.offsetWidth;
-      this.figure.classList.add('hop');
-    };
-    image.decode().then(place, place);
-  }
-
   show(line) {
     const {text, number, total, last} = line;
-    if (this.actor) this.setPose(portraitFor(this.actor, line));
+    // Every line so far is the NPC's; the protagonist listens on the right.
+    if (this.actor) this.stage.speak('left', portraitFor(this.actor, line));
     document.getElementById('line-count').textContent = number + ' / ' + total;
     this.next.textContent = last ? '结束' : '继续';
     this.full = text;

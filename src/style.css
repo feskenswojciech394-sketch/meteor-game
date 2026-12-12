@@ -203,7 +203,7 @@ dialog::backdrop { background: rgba(18, 14, 24, .5); }
 .textbox {
   position: absolute; left: 0; right: 0; bottom: calc(var(--bottom) + var(--u)); margin: 0 auto;
   width: min(760px, calc(100vw - 2 * var(--left) - 6 * var(--u)));
-  min-height: 132px; padding: 14px 16px 10px 98px;
+  min-height: 132px; padding: 14px 16px 10px 98px; z-index: 2;
 }
 .staged .textbox { padding-left: 18px; }
 .staged .portrait { display: none; }
@@ -220,20 +220,32 @@ dialog::backdrop { background: rgba(18, 14, 24, .5); }
 .talk-foot .px-button { min-height: 36px; min-width: 96px; }
 .talk[data-typing] #next { --face: var(--paper2); --lip: var(--paper3); --shine: var(--paper); color: var(--ink2); }
 
-/* Portraits are 3:4 with the figure centred; the box covers from about the waist down. */
+/* Portraits are 3:4 with the figure centred; the box covers from about the waist down.
+   The NPC stands left, the protagonist right. The speaker steps forward, a little
+   larger and fully lit; the listener shrinks back into shadow. */
 .figure {
-  --h: min(92vh, 980px, 128vw); position: absolute; bottom: 0; height: var(--h); aspect-ratio: 3 / 4;
-  left: clamp(-8vw, 26vw - var(--h) * .375, 50vw - var(--h) * .375); pointer-events: none;
-  transform-origin: 50% 100%; filter: drop-shadow(0 8px 20px rgba(18, 14, 24, .4));
+  --h: min(92vh, 980px, 128vw); --x: clamp(-8vw, 26vw - var(--h) * .375, 50vw - var(--h) * .375);
+  position: absolute; bottom: 0; height: var(--h); aspect-ratio: 3 / 4; pointer-events: none;
+  transform-origin: 50% 100%; scale: .94; z-index: 0;
+  filter: brightness(.38) saturate(.7) drop-shadow(0 8px 20px rgba(18, 14, 24, .4));
+  transition: scale .32s cubic-bezier(.3, .7, .4, 1), filter .32s ease-out;
+}
+.figure.left { left: var(--x); }
+.figure.right { right: var(--x); --from: 40px; }
+.figure:empty { display: none; }
+.figure.speaking {
+  scale: 1.03; z-index: 1;
+  filter: brightness(1) saturate(1) drop-shadow(0 8px 20px rgba(18, 14, 24, .4));
 }
 .figure.entering { animation: enter .34s cubic-bezier(.2, .8, .3, 1) both; }
-@keyframes enter { from { opacity: 0; translate: -40px 0; } }
+@keyframes enter { from { opacity: 0; translate: var(--from, -40px) 0; } }
 .figure.hop { animation: hop .3s cubic-bezier(.3, .7, .4, 1); }
 @keyframes hop { 40% { translate: 0 -8px; } }
 .pose {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%;
   image-rendering: auto; -webkit-user-drag: none; animation: breathe 4.6s ease-in-out infinite; transform-origin: 50% 100%;
 }
+.figure:not(.speaking) .pose { animation-play-state: paused; }
 .pose.fading { animation: fade .18s linear both, breathe 4.6s ease-in-out infinite; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes breathe { 50% { scale: 1.004 1.01; } }
@@ -300,8 +312,8 @@ dialog::backdrop { background: rgba(18, 14, 24, .5); }
   .a-face { width: 72px; height: 72px; }
   .hint { display: none; }
   .textbox { min-height: 0; padding: 10px 14px 6px 82px; width: min(640px, calc(100vw - 2 * var(--left) - 6 * var(--u))); }
-  .staged .textbox { padding-left: 16px; margin-right: max(var(--right), 3vw); }
-  .figure { --h: 104vh; left: max(var(--left), 2vw); }
+  .staged .textbox { padding-left: 16px; }
+  .figure { --h: 104vh; --x: max(var(--left), 1vw); }
   .portrait { width: 48px; height: 48px; top: 10px; }
   .line { min-height: 48px; line-height: 30px; }
   .tidy { padding: 8px 14px; } .tidy-hint { margin: 4px 0 6px; }
@@ -316,6 +328,7 @@ dialog::backdrop { background: rgba(18, 14, 24, .5); }
 @media (max-width: 420px) {
   .textbox { padding-left: 82px; }
   .staged .textbox { padding-left: 14px; }
+  .figure { --h: 112vw; --x: -14vw; }
   .portrait { width: 48px; height: 48px; top: 18px; }
   .line { font-size: 18px; line-height: 27px; }
 }
