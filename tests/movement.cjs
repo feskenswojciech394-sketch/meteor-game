@@ -19,7 +19,7 @@ function captureGame() {
   });
 }
 
-async function checkMovement(browser, url, enterFixture) {
+async function checkMovement(browser, url, enterFixture, start) {
   const context = await browser.newContext({viewport:{width:420,height:820},
     deviceScaleFactor:2, hasTouch:true, isMobile:true, serviceWorkers:'block'});
   try {
@@ -34,7 +34,7 @@ async function checkMovement(browser, url, enterFixture) {
     await enterFixture(page);
     const reset = async () => {
       await page.reload();
-      await page.waitForSelector('#loading', {state:'hidden'});
+      await start(page);
       await page.evaluate(() => window.testGame.loop.sleep());
     };
 
