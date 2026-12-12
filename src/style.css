@@ -194,28 +194,49 @@ dialog::backdrop { background: rgba(18, 14, 24, .5); }
 .close { position: absolute; top: 2px; right: 2px; width: 40px; height: 40px; display: grid; place-items: center; }
 .close canvas { width: 24px; height: 24px; }
 
-/* Conversation: docked above the thumbs like a classic text box */
-.talk {
-  position: fixed; inset: auto 0 calc(var(--bottom) + var(--u)) 0; margin: 0 auto;
+/* Conversation: the dialog covers the screen so a tap anywhere moves on. The
+   text box docks above the thumbs; a speaker with portrait art stands behind
+   it as smooth half-length art, a layer apart from the pixel scene. */
+.talk { position: fixed; inset: 0; width: 100%; height: 100%; background: none; overflow: hidden; cursor: pointer; }
+.talk::backdrop { background: linear-gradient(transparent 45%, rgba(18, 14, 24, .4)); }
+.talk.staged::backdrop { background: linear-gradient(rgba(18, 14, 24, .06), rgba(18, 14, 24, .46) 80%); }
+.textbox {
+  position: absolute; left: 0; right: 0; bottom: calc(var(--bottom) + var(--u)); margin: 0 auto;
   width: min(760px, calc(100vw - 2 * var(--left) - 6 * var(--u)));
   min-height: 132px; padding: 14px 16px 10px 98px;
 }
-.talk::backdrop { background: linear-gradient(transparent 45%, rgba(18, 14, 24, .4)); }
+.staged .textbox { padding-left: 18px; }
+.staged .portrait { display: none; }
 .portrait {
   position: absolute; left: 12px; top: 14px; width: 72px; height: 72px;
   box-shadow: 0 0 0 var(--u) var(--ink);
 }
-.portrait.hd { image-rendering: auto; }
-.portrait.hop { animation: hop .26s cubic-bezier(.3, .7, .4, 1); }
-@keyframes hop { 40% { translate: 0 -4px; } }
 .nameplate {
   position: absolute; left: 6px; top: -27px; padding: 3px 10px; font-size: 12px;
   color: var(--white); background: var(--rust); box-shadow: 0 calc(-1 * var(--u)) 0 var(--ink), var(--u) 0 0 var(--ink), calc(-1 * var(--u)) 0 0 var(--ink);
 }
-.line { min-height: 72px; padding-right: 30px; font-size: 24px; line-height: 36px; user-select: text; -webkit-user-select: text; }
+.line { min-height: 72px; padding-right: 30px; font-size: 24px; line-height: 36px; }
 .talk-foot { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 4px; color: var(--ink3); }
 .talk-foot .px-button { min-height: 36px; min-width: 96px; }
 .talk[data-typing] #next { --face: var(--paper2); --lip: var(--paper3); --shine: var(--paper); color: var(--ink2); }
+
+/* Portraits are 3:4 with the figure centred; the box covers from about the waist down. */
+.figure {
+  --h: min(92vh, 980px, 128vw); position: absolute; bottom: 0; height: var(--h); aspect-ratio: 3 / 4;
+  left: clamp(-8vw, 26vw - var(--h) * .375, 50vw - var(--h) * .375); pointer-events: none;
+  transform-origin: 50% 100%; filter: drop-shadow(0 8px 20px rgba(18, 14, 24, .4));
+}
+.figure.entering { animation: enter .34s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes enter { from { opacity: 0; translate: -40px 0; } }
+.figure.hop { animation: hop .3s cubic-bezier(.3, .7, .4, 1); }
+@keyframes hop { 40% { translate: 0 -8px; } }
+.pose {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%;
+  image-rendering: auto; -webkit-user-drag: none; animation: breathe 4.6s ease-in-out infinite; transform-origin: 50% 100%;
+}
+.pose.fading { animation: fade .18s linear both, breathe 4.6s ease-in-out infinite; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes breathe { 50% { scale: 1.004 1.01; } }
 
 /* Shelf tidying */
 .tidy, .menu { position: fixed; inset: 0; margin: auto; height: fit-content; }
@@ -278,7 +299,9 @@ dialog::backdrop { background: rgba(18, 14, 24, .5); }
   .action { bottom: calc(var(--bottom) + 6px); right: calc(var(--right) + 22px); gap: 6px; }
   .a-face { width: 72px; height: 72px; }
   .hint { display: none; }
-  .talk { min-height: 0; padding: 10px 14px 6px 82px; width: min(640px, calc(100vw - 2 * var(--left) - 6 * var(--u))); }
+  .textbox { min-height: 0; padding: 10px 14px 6px 82px; width: min(640px, calc(100vw - 2 * var(--left) - 6 * var(--u))); }
+  .staged .textbox { padding-left: 16px; margin-right: max(var(--right), 3vw); }
+  .figure { --h: 104vh; left: max(var(--left), 2vw); }
   .portrait { width: 48px; height: 48px; top: 10px; }
   .line { min-height: 48px; line-height: 30px; }
   .tidy { padding: 8px 14px; } .tidy-hint { margin: 4px 0 6px; }
@@ -291,7 +314,8 @@ dialog::backdrop { background: rgba(18, 14, 24, .5); }
 }
 /* Narrow portrait phones */
 @media (max-width: 420px) {
-  .talk { padding-left: 82px; }
+  .textbox { padding-left: 82px; }
+  .staged .textbox { padding-left: 14px; }
   .portrait { width: 48px; height: 48px; top: 18px; }
   .line { font-size: 18px; line-height: 27px; }
 }
