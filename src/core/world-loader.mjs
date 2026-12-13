@@ -17,6 +17,9 @@ export function checkDialogueLine(line, report) {
     return report('', '台词需要是字符串或对白行对象');
   }
   if (typeof line.text !== 'string') report('.text', '台词需要是字符串');
+  if (Object.hasOwn(line, 'isProtagonist') && typeof line.isProtagonist !== 'boolean') {
+    report('.isProtagonist', '主角发言标记需要是布尔值 true 或 false');
+  }
   if (Object.hasOwn(line, 'expression')) {
     const id = line.expression;
     if (typeof id !== 'string' || !id.trim() || id !== id.trim() || id in Object.prototype) {

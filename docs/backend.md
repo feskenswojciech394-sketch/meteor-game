@@ -92,9 +92,10 @@ node --test tests/backend/*.test.mjs
 
 ```json
 {
-  "neighbor-hello": [
-    {"text": "早啊！", "expression": "smile"},
-    "今天的街上真安静。"
+  "shelf-example": [
+    {"text": "帮我整理一下货架吧。", "expression": "neutral"},
+    {"text": "好，我来整理。", "isProtagonist": true, "expression": "smile"},
+    "辛苦了。"
   ]
 }
 ```
@@ -102,9 +103,10 @@ node --test tests/backend/*.test.mjs
 | 对白行对象字段 | 类型 | 用途 |
 | --- | --- | --- |
 | `text` | 必填字符串 | 当前句的台词。纯字符串行等价于只提供 `text` |
+| `isProtagonist` | 可选布尔值 | `true` 表示主角发言。`false`、省略或纯文本表示 NPC 发言。逐句判断，连续的主角台词需要逐句标记 |
 | `expression` | 可选字符串 | 当前句的表情 ID。省略时不继承上一句。填写时不能为空、带首尾空白或与 `Object.prototype` 的属性同名 |
 
-表情 ID 按角色定义。店主的常态、担忧、微笑分别对应 `neutral`、`worried`、`smile`。核心逻辑只传递 ID。[立绘选择](../src/art/cast.js)优先匹配当前句的 ID，未指定或无对应立绘时依次尝试可选的 `cues`、`neutral` 和首张可用立绘。
+表情 ID 对应当前发言的角色。主角和店主都使用 `neutral`（常态）、`smile`（微笑）、`worried`（担忧）。核心逻辑只传递 ID。[立绘选择](../src/art/cast.js)优先匹配当前句的 ID，未指定或无对应立绘时依次尝试可选的 `cues`、`neutral` 和首张可用立绘。
 
 | 方法 | 输入与返回 | 用途 |
 | --- | --- | --- |
@@ -113,7 +115,12 @@ node --test tests/backend/*.test.mjs
 | `advance()` | 返回下一句或 `null` | 继续对白。确认最后一句时登记该 NPC 已完成交谈并返回 `null` |
 | `objectiveStatus(goal)` | 接受地图的 `objective`，返回 `{done: boolean, text: string}` 或 `null` | 读取完成状态和对应文案。地图无目标时返回 `null` |
 
-返回的对白行为 `{speaker, text: string, expression?: string, number: number, total: number, last: boolean}`。`speaker` 为原 NPC 对象，`text` 始终为字符串。只有当前句指定了表情时才返回 `expression`。`number` 从 1 开始，`total` 为总句数，`last` 标记最后一句。界面提前关闭对话框时停止调用 `advance()`，再次打开调用 `start()`，从第一句开始。[界面调用](../src/controls.js)
+返回的对白行为 `{speaker, isProtagonist: boolean, text: string, expression?: string, number: number, total: number, last: boolean}`。
+
+- `isProtagonist` 始终返回布尔值。`speaker` 始终保留传给 `start()` 的 NPC 对象，用于查找对白和记录交谈目标。主角可以说第一句或最后一句。
+- `text` 始终为字符串。只有当前句指定了表情时才返回 `expression`。双方共用从 1 开始的句序 `number`、总句数 `total` 和末句标记 `last`。提前关闭对话框后再次调用 `start()` 会从第一句开始。
+
+**前端接入**　在 [ConversationBox.show(line)](../src/ui/dialogs.js) 中逐句更新姓名和发言立绘，包括第一句。主角发言时使用主角显示名、右侧立绘和 `portraitFor(HERO, line)`。NPC 发言时恢复 `line.speaker.name`、左侧立绘和 `portraitFor(this.actor, line)`。[交谈入口](../src/controls.js)仍用 `line.speaker.id` 查找 NPC 素材。
 
 ## 世界规则
 
@@ -136,7 +143,7 @@ node --test tests/backend/*.test.mjs
 | --- | --- | --- |
 | `readJSON(path)` | 接受项目相对路径字符串，返回解析后的 JSON Promise | HTTP 失败时抛出包含路径和状态码的错误，解析失败时传回原始错误 |
 | `resolveMapFiles(search)` | 接受查询字符串，返回 `Promise<{mapPath: string, dialoguesPath: string}>` | 读取世界索引，按 `?map=地图ID` 选择地图。没有 `map` 参数时使用 `startMap`，地图未登记时报告原地图 ID |
-| `checkDialogueLine(line, report)` | 接受一项 JSON 数据和回调 `report(suffix: string, message: string)` | 启动和命令行共用的逐句校验。错误后缀为空串、`.text` 或 `.expression`，由调用方补全位置 |
+| `checkDialogueLine(line, report)` | 接受一项 JSON 数据和回调 `report(suffix: string, message: string)` | 启动和命令行共用的逐句校验。错误后缀为空串、`.text`、`.isProtagonist` 或 `.expression`，由调用方补全位置 |
 | `validateMapDialogues(map, dialogues)` | 接受地图对象与对白对象，返回 `undefined` | 检查本图 NPC 引用的对白数组非空并逐句校验。行格式错误时报告 NPC 名字、对白 ID、从 0 开始的下标及错误字段 |
 
 ## 物件碰撞数据

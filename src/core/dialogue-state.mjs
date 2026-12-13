@@ -17,10 +17,13 @@ export class DialogueState {
   currentLine() {
     if (!this.#speaker) return null;
     const lines = this.#dialogues[this.#speaker.dialogue];
-    const line = lines[this.#page];
+    const entry = lines[this.#page];
+    const line = typeof entry === 'string' ? {text: entry} : entry;
     return {
+      // The NPC owns the conversation and its objective, even on the protagonist's turns.
       speaker: this.#speaker,
-      text: typeof line === 'string' ? line : line.text,
+      isProtagonist: line.isProtagonist === true,
+      text: line.text,
       ...(line.expression !== undefined && {expression: line.expression}),
       number: this.#page + 1,
       total: lines.length,

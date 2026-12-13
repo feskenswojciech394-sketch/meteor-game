@@ -48,14 +48,17 @@ test('逐张读取相对项目根目录的地图，允许跨地图复用 NPC 和
   assert.deepEqual(checkWorld(root), {errors: [], maps: 2, npcs: 2, dialogues: 1});
 });
 
-test('启动和全量校验接受混排对白，并定位错误的台词或表情字段', t => {
+test('启动和全量校验接受混排对白，并定位错误的台词、发言标记或表情字段', t => {
   const {root, map, write} = fixture(t);
-  const valid = {hello: ['早。', {text: '好久不见。'}, {text: '再见！', expression: 'smile'}]};
+  const valid = {hello: ['早。', {text: '好久不见。', isProtagonist: true, expression: 'smile'},
+    {text: '再见！', isProtagonist: false}]};
   write(linesFile, valid);
   validateMapDialogues(map, valid);
   assert.deepEqual(checkWorld(root).errors, []);
   for (const [line, field] of [
     [null, ''], [[], ''], [{}, '.text'], [{text: 5}, '.text'],
+    ...[null, 0, 1, 'true', 'false', {}, []].map(isProtagonist =>
+      [{text: '早。', isProtagonist}, '.isProtagonist']),
     ...[false, null, 1, '', '  ', ' smile', 'constructor'].map(expression =>
       [{text: '早。', expression}, '.expression'])
   ]) {
