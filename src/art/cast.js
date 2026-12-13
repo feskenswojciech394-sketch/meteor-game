@@ -17,7 +17,9 @@ const CAST = {
 };
 
 // The protagonist answers from the right of the stage. `neutral` is her listening pose.
+// She has no name in the story yet, so her nameplate reads 我.
 export const HERO = {
+  name: '我',
   portraits: {
     neutral: './assets/actors/protagonist/dialogue.png',
     smile: './assets/actors/protagonist/smile.png',

@@ -43,7 +43,7 @@ async function enterFixture(page) {
   const data = {
     'assets/world.json': {startMap:'street', maps:{street:'./assets/check-map.json'}, dialogues:'./assets/check-lines.json'},
     'assets/check-map.json': map,
-    'assets/check-lines.json': {hello:['你好。','回见。']}
+    'assets/check-lines.json': {hello:['你好。',{text:'你好呀。',isProtagonist:true},'回见。']}
   };
   for (const [path,json] of Object.entries(data)) {
     await page.route(new URL(path,url).href, route => route.fulfill({json}));
@@ -105,6 +105,11 @@ async function run() {
     await walk.waitForSelector('#conversation[open]');
     assert.equal(await walk.locator('#speaker').textContent(),'镇民');
     await nextLine(walk);
+    // The protagonist's line takes her nameplate, then the NPC's comes back.
+    assert.equal(await walk.locator('#speaker').textContent(),'我');
+    assert(await walk.locator('#conversation.hero').isVisible());
+    await nextLine(walk);
+    assert.equal(await walk.locator('#speaker').textContent(),'镇民');
     await nextLine(walk);
     assert.equal(await walk.locator('#objective-text').textContent(),'探索');
     await walk.keyboard.down('ArrowDown');

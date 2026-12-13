@@ -10,8 +10,8 @@ const PAUSE_MS = {'，': 120, '、': 120, '。': 220, '！': 220, '？': 220, '�
 // The bottom text box. Lines type out; a tap while typing shows the rest at once,
 // and a tap anywhere outside the buttons moves on through onAdvance.
 // The dialog carries [data-typing] until the whole line is shown.
-// A speaker with cast art stands behind the box as a half-length portrait, with
-// the protagonist listening opposite (see stage.js); others get the pixel portrait.
+// An NPC with cast art stands behind the box as a half-length portrait, with
+// the protagonist opposite (see stage.js); others get the pixel portrait.
 export class ConversationBox {
   constructor(onAdvance) {
     this.dialog = document.getElementById('conversation');
@@ -33,9 +33,9 @@ export class ConversationBox {
   get open() { return this.dialog.open; }
   get typing() { return this.timer !== null; }
 
-  // `actor` is the speaker's loaded cast art; without it the pixel portrait is drawn.
+  // `actor` is the NPC's loaded cast art; without it the pixel portrait is drawn.
   start(name, actor = null) {
-    document.getElementById('speaker').textContent = name;
+    this.name = name;
     this.actor = actor;
     this.dialog.classList.toggle('staged', Boolean(actor));
     if (actor) this.stage.open(portraitFor(actor), portraitFor(HERO));
@@ -46,8 +46,11 @@ export class ConversationBox {
 
   show(line) {
     const {text, number, total, last} = line;
-    // Every line so far is the NPC's; the protagonist listens on the right.
-    if (this.actor) this.stage.speak('left', portraitFor(this.actor, line));
+    // The backend marks each line the protagonist says; she answers from the right.
+    const hero = line.isProtagonist === true;
+    document.getElementById('speaker').textContent = hero ? HERO.name : this.name;
+    this.dialog.classList.toggle('hero', hero);
+    if (this.actor) this.stage.speak(hero ? 'right' : 'left', portraitFor(hero ? HERO : this.actor, line));
     document.getElementById('line-count').textContent = number + ' / ' + total;
     this.next.textContent = last ? '结束' : '继续';
     this.full = text;
