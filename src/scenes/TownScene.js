@@ -253,14 +253,15 @@ export class TownScene extends Phaser.Scene {
   }
 
   // Plays the fall once. The UI calls this only when the backend returned meteor_fell.
-  playMeteor(say) {
+  // `cg` is the event CG layer (ui/cg.js) the cutscene cuts to.
+  playMeteor(say, cg = null) {
     this.facing = 'up';
     this.stand();
     this.focus = {x: this.body.center.x, y: 0};
     this.npcBubbles.forEach(bubble => bubble.setVisible(false));
     const people = [[this.player.x, this.player.y - headroom(this.player)],
       ...this.npcBubbles.map(bubble => [bubble.x, bubble.baseY])];
-    return this.meteor.play(say, people).then(() => {
+    return this.meteor.play(say, people, cg).then(() => {
       this.focus = null;
       this.npcBubbles.forEach(bubble => bubble.setVisible(true));
     });

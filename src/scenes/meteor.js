@@ -1,16 +1,24 @@
 import { alertBubble } from '../art/actors.js';
+import { TIME as CG } from '../art/meteor-cg.js';
 import { RES } from '../art/pixel.js';
 import { meteorHead } from '../art/sky.js';
 import { HORIZON_Y, IMPACT_X, LIGHT_DEPTH } from './lighting.js';
 
 // One timeline in milliseconds, so a skip can jump straight to the end state.
-const CUE = {caption1: 500, start: 900, travel: 1900, impact: 3400, caption3: 5700, end: 8200};
+// The town sees the streak begin; then the event CG takes over (its own times are
+// in art/meteor-cg.js) and the town returns, lit by the impact, as the CG fades.
+const CUE = {caption1: 400, start: 700, travel: 1900, cg: 1300};
+CUE.rumble = CUE.cg + CG.rumble;
+CUE.after = CUE.cg + CG.fadeOut;
+CUE.caption3 = CUE.cg + CG.end + 300;
+CUE.end = CUE.caption3 + 2500;
 const TRAIL = 22;
 // Trail colours from the hot head to the cooling tail, as 0xRRGGBB.
 const HEAT = [0xffffff, 0xfff1b8, 0xffd36b, 0xf6a24a, 0xd96a3c, 0x9c4a4a];
 
-// The fall, drawn in art pixels on a screen-fixed layer. The scene steps it with
-// its frame delta; play() resolves when the timeline ends or skip() is called.
+// The fall, drawn in art pixels on a screen-fixed layer, with the event CG (ui/cg.js)
+// cut in over it. The scene steps both with its frame delta; play() resolves when
+// the timeline ends or skip() is called.
 export class MeteorCutscene {
   constructor(scene, lighting) {
     this.scene = scene;
@@ -38,11 +46,11 @@ export class MeteorCutscene {
     this.flash.setPosition(...origin).setSize(this.size.width, this.size.height);
   }
 
-  play(say, people) {
+  play(say, people, cg = null) {
     this.finish?.();
     this.lighting.holdBloom = true;
     this.state = {
-      elapsed: 0, said: new Set(), points: [], sparks: [], alerts: [], say, people,
+      elapsed: 0, said: new Set(), points: [], sparks: [], alerts: [], say, people, cg,
       reduced: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     };
     return new Promise(resolve => {
@@ -69,6 +77,7 @@ export class MeteorCutscene {
     this.trail.clear();
     tweens.killTweensOf(state.alerts);
     for (const alert of state.alerts) alert.destroy();
+    state.cg?.hide();
     this.lighting.releaseBloom();
   }
 
@@ -80,15 +89,19 @@ export class MeteorCutscene {
     }
   }
 
-  impact() {
+  // The light comes first in the CG; the sound arrives a moment later.
+  rumble() {
+    this.state.say('远处传来一声闷响。');
+    navigator.vibrate?.([30, 40, 60]);
+  }
+
+  // Back in town as the CG fades: the horizon glows and everyone has looked up.
+  aftermath() {
     const {scene, state} = this;
-    state.say('远处传来一声闷响。');
     if (!state.reduced) {
       this.flash.setAlpha(.32);
       scene.tweens.add({targets: this.flash, alpha: 0, duration: 700, ease: 'Quad.out'});
-      scene.cameras.main.shake(520, .0012);
     }
-    navigator.vibrate?.([30, 40, 60]);
     this.lighting.flare();
     for (const [x, y] of state.people) {
       const alert = scene.add.image(x, y, 'alert').setOrigin(.5, 1).setDepth(LIGHT_DEPTH - 1).setScale(0);
@@ -102,7 +115,11 @@ export class MeteorCutscene {
     if (!state) return;
     state.elapsed += delta;
     this.cue('caption1', CUE.caption1, () => state.say('天边划过一道亮光——'));
-    this.cue('impact', CUE.impact, () => this.impact());
+    this.cue('cg', CUE.cg, () => state.cg?.show());
+    state.cg?.frame(state.elapsed - CUE.cg);
+    this.cue('rumble', CUE.rumble, () => this.rumble());
+    this.cue('after', CUE.after, () => this.aftermath());
+    this.cue('cg-end', CUE.cg + CG.end, () => state.cg?.hide());
     this.cue('caption3', CUE.caption3, () => {
       state.say('镇上的人抬头望了一眼，又各忙各的。');
       this.scene.tweens.add({targets: state.alerts, alpha: 0, duration: 500});

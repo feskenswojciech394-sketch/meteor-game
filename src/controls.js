@@ -198,7 +198,7 @@ export class GameUI {
     this.refreshObjective();
     $('pause').disabled = true;
     try {
-      await this.view?.playMeteor(text => this.cinema.say(text));
+      await this.view?.playMeteor(text => this.cinema.say(text), this.cinema.cg);
     } finally {
       this.cinema.close();
       $('pause').disabled = false;

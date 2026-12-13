@@ -1,6 +1,7 @@
 import { drawPortrait } from '../art/actors.js';
 import { HERO, portraitFor } from '../art/cast.js';
 import { goodsIcon } from '../art/scenery.js';
+import { MeteorCG } from './cg.js';
 import { PortraitStage } from './stage.js';
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -176,10 +177,11 @@ export class TidyPanel {
   }
 }
 
-// Letterbox bars and captions for the fall.
+// Letterbox bars and captions for the fall, over the event CG.
 export class CinemaOverlay {
   constructor() {
     this.root = document.getElementById('cinema');
+    this.cg = new MeteorCG(document.getElementById('cg'));
     this.caption = document.getElementById('caption');
     this.skip = document.getElementById('skip');
     this.active = false;
