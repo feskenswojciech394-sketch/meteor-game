@@ -104,7 +104,7 @@ node --test tests/backend/*.test.mjs
 | `text` | 必填字符串 | 当前句的台词。纯字符串行等价于只提供 `text` |
 | `expression` | 可选字符串 | 当前句的表情 ID。省略时不继承上一句。填写时不能为空、带首尾空白或与 `Object.prototype` 的属性同名 |
 
-表情 ID 按角色定义。店主的常态、担忧、微笑分别对应 `neutral`、`worried`、`smile`。核心逻辑只传递 ID。[头像选择](../src/art/cast.js)优先匹配当前句的 ID，未指定或无对应头像时依次尝试旧的 `cues`、`neutral` 和首张可用头像。
+表情 ID 按角色定义。店主的常态、担忧、微笑分别对应 `neutral`、`worried`、`smile`。核心逻辑只传递 ID。[立绘选择](../src/art/cast.js)优先匹配当前句的 ID，未指定或无对应立绘时依次尝试可选的 `cues`、`neutral` 和首张可用立绘。
 
 | 方法 | 输入与返回 | 用途 |
 | --- | --- | --- |

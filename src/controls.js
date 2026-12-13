@@ -35,7 +35,7 @@ export class GameUI {
     drawIcons();
     this.hud = new Hud();
     this.input = new MovementInput(() => this.blocked);
-    this.talk = new ConversationBox();
+    this.talk = new ConversationBox(() => this.advanceTalk());
     this.tidy = new TidyPanel(() => this.recordTidy(), () => this.afterTidy());
     this.cinema = new CinemaOverlay();
     this.pause = $('paused');

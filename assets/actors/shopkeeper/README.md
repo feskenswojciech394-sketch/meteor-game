@@ -12,7 +12,7 @@
 | 担忧 `worried` | [worried.png](worried.png) | ![担忧](avatar-worried.png) | 提起收音机里的陨石消息 |
 | 微笑 `smile` | [smile.png](smile.png) | ![微笑](avatar-smile.png) | 聊起今天的好天气 |
 
-三张立绘共用画布尺寸，按底边中央对齐切换。头像以 `avatar-` 加立绘文件名命名。[晨间对白](../../dialogues/town.json)中每句的 `expression` 决定对话框使用哪张头像。
+三张立绘共用画布尺寸，按底边中央对齐切换。头像以 `avatar-` 加立绘文件名命名。[晨间对白](../../dialogues/town.json)中每句的 `expression` 决定对话时显示哪张半身立绘。
 
 [全身图 · 1024 × 1536](full.png)　[四向造型参考 · 2172 × 724](turnaround.png)
 
@@ -41,7 +41,7 @@
 | `directions.<方向>.idle` | 非负整数 | 站立帧号 |
 | `directions.<方向>.walk` | 非负整数数组 | 按移动距离循环的帧序列 |
 
-游戏已通过[角色配置](../../../src/art/cast.js)加载店主的四向图集和三张头像，离线缓存也包含这些文件。备用立绘无需预加载。
+游戏已通过[角色配置](../../../src/art/cast.js)加载店主的四向图集和三张半身立绘，离线缓存也包含这些文件。头像目前没有使用。备用立绘无需预加载。
 
 ## 备用姿势
 
